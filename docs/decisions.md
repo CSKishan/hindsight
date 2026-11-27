@@ -104,7 +104,7 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 
 - **Decision:** A number weighs as the words of its spoken form: "1998" → "nineteen ninety eight" = **3** words, and "4,000" → "four thousand" = 2. SPEC §8.2 says "1998" counts as 4.
 - **Rule:** Four-digit numbers 1100–1999 and 2010–2099 written without a separator read as years. Everything else reads as a cardinal ("2009" → "two thousand nine"). Ordinals and decimals are handled too.
-- **Reason:** The same number-to-words rule drives alignment normalisation, where it must give the spoken tokens. No simple English reading of 1998 gives 4 words. The difference is about 0.4 s per year mentioned, well inside the ±20% estimate tolerance. **Open for the owner to confirm.**
+- **Reason:** The same number-to-words rule drives alignment normalisation, where it must give the spoken tokens. No simple English reading of 1998 gives 4 words. The difference is about 0.4 s per year mentioned, well inside the ±20% estimate tolerance. **Confirmed by the owner on 2026-11-28.**
 
 ### 2026-11-28: Beat ids, numbering and re-import
 
@@ -168,7 +168,7 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 ### 2026-11-28: CLI never writes over its inputs (differs from the SPEC example)
 
 - **Decision:** Every command refuses an output path that equals any input, and exits 2 with a message suggesting another name. SPEC §9's example `hindsight align beats.csv timings.json -o beats.csv` therefore fails; the documented form is `-o beats.timed.csv`. `--copy-to` refuses the source folder and refuses to overwrite existing files.
-- **Reason:** CLAUDE.md: "Never modify user files in place. The CLI writes copies." **Open for the owner to confirm.**
+- **Reason:** CLAUDE.md: "Never modify user files in place. The CLI writes copies." **Confirmed by the owner on 2026-11-28.**
 - **Extra flags:**
   - `align --aspect 16:9|9:16` (picks per-aspect preset values) and `align --script` (emphasis for ASS and VTT)
   - `images --prompts prompts.jsonl` (exact prompts for matching)
