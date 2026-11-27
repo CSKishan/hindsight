@@ -3,7 +3,7 @@ import { VERSION, renderFrame } from './index.ts';
 
 describe('render scaffold', () => {
   it('exposes the core version', () => {
-    expect(VERSION).toBe('0.0.0');
+    expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
   it('renderFrame is stubbed until M4', () => {

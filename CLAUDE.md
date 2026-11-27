@@ -42,9 +42,17 @@ Running one test file: `pnpm vitest run packages/core/src/rng.test.ts`.
 ## Layout
 
 ```
-packages/core/     @hindsight/core: pure TS (schema, script, beats, timing, subtitles, layout, path, camera…). Exports TS source.
+packages/core/     @hindsight/core: pure TS, exports TS source.
+                     src/: schema, settings (Zod), rng, csv, beatsheet, prompts,
+                       pipeline (runBeats/runPrompts/runAlign/runImages/runCheck, shared by CLI and Studio)
+                     src/text/ numbers, normalise · src/script/ parse, tts
+                     src/beats/ ids, build, estimate, numbering, edit, reimport
+                     src/timing/ parse, align · src/subtitles/ presets (PRESETS port), chunk, formats
+                     src/images/ sha1, metadata (PNG chunks, sizes, prompts), order
+                     test/: sample-driven tests (acceptance checks live here)
 packages/render/   @hindsight/render: renderFrame() on Canvas 2D / OffscreenCanvas. Exports TS source.
-packages/cli/      hindsight-cli: bin "hindsight", bundled with esbuild (build.mjs) to dist/hindsight.js
+packages/cli/      hindsight-cli: bin "hindsight", bundled with esbuild (build.mjs) to dist/hindsight.js.
+                     src/commands.ts holds the 5 commands; src/io.ts refuses to overwrite inputs
 apps/studio/       Vite + React Studio; e2e/ holds the Playwright specs
 scripts/           gen-samples.ts (+ lib/: png, shapes, font, mini-script), check-licenses.ts
 samples/           shapes/, demo/ (script.md, timings, SRT, truth), images/ (3 naming variants), style-blocks/

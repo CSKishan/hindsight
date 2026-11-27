@@ -4,7 +4,7 @@
 
 Hindsight turns a logo into a hidden storyboard for narrated videos. Each beat of the script gets one 16:9 scene tile. The tiles are laid out so that together they form the logo. A camera travels from tile to tile in script order, and at the end it pulls back to reveal the logo.
 
-**Status:** pre-alpha. M0 (scaffold) is done. The build plan is in [`SPEC.md`](SPEC.md), and the Studio shell is live at **https://cskishan.github.io/hindsight/**.
+**Status:** pre-alpha. M0 (scaffold) and M1 (text pipeline and CLI) are done. The build plan is in [`SPEC.md`](SPEC.md), and the Studio shell is live at **https://cskishan.github.io/hindsight/**.
 
 ## Quickstart (development)
 

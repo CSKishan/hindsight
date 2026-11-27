@@ -1,6 +1,6 @@
-import { parseArgs } from 'node:util';
 import { VERSION } from '@hindsight/core';
-import { COMMANDS } from './commands.ts';
+import { COMMANDS, runCommand } from './commands.ts';
+import { CliError, type Io } from './io.ts';
 
 /** Exit codes (SPEC §9): 0 OK, 1 warnings printed, 2 error. */
 export const EXIT = { ok: 0, warnings: 1, error: 2 } as const;
@@ -20,55 +20,51 @@ export function helpText(): string {
     '',
     'Global options:',
     '  --json         Print machine-readable reports',
-    '  -h, --help     Show this help',
+    "  -h, --help     Show this help (or a command's help)",
     '  -v, --version  Show the version',
     '',
     'Exit codes: 0 OK, 1 warnings printed, 2 error.',
-    'Hindsight never modifies source files in place; --copy-to writes copies.',
+    'Hindsight never modifies source files in place: outputs must differ from inputs, and --copy-to writes copies.',
   ].join('\n');
 }
 
-export interface Io {
-  out: (s: string) => void;
-  err: (s: string) => void;
-}
-
-const defaultIo: Io = {
+const defaultIo = (): Io => ({
   out: (s) => process.stdout.write(s + '\n'),
   err: (s) => process.stderr.write(s + '\n'),
-};
+  cwd: process.cwd(),
+});
 
-export async function main(argv: string[], io: Io = defaultIo): Promise<number> {
-  const parsed = parseArgs({
-    args: argv,
-    allowPositionals: true,
-    strict: false,
-    options: {
-      help: { type: 'boolean', short: 'h' },
-      version: { type: 'boolean', short: 'v' },
-      json: { type: 'boolean' },
-    },
-  });
-  const [name] = parsed.positionals;
-
-  if (parsed.values.version && !name) {
-    io.out(VERSION);
-    return EXIT.ok;
-  }
-  if (!name || name === 'help') {
+export async function main(argv: string[], io: Io = defaultIo()): Promise<number> {
+  const first = argv[0];
+  if (first === undefined || first === 'help' || first === '--help' || first === '-h') {
     io.out(helpText());
     return EXIT.ok;
   }
-
-  const cmd = COMMANDS.find((c) => c.name === name);
+  if (first === '--version' || first === '-v') {
+    io.out(VERSION);
+    return EXIT.ok;
+  }
+  const cmd = COMMANDS.find((c) => c.name === first);
   if (!cmd) {
-    io.err(`hindsight: unknown command "${name}". Run "hindsight --help" for the list.`);
+    io.err(`hindsight: unknown command "${first}". Run "hindsight --help" for the list.`);
     return EXIT.error;
   }
-  if (parsed.values.help) {
+  const rest = argv.slice(1);
+  if (rest.includes('--help') || rest.includes('-h')) {
     io.out(`${cmd.summary}\n\nUsage: ${cmd.usage}`);
     return EXIT.ok;
   }
-  io.err(`hindsight ${cmd.name}: not available yet (arrives in ${cmd.milestone}).`);
-  return EXIT.error;
+  try {
+    return runCommand(cmd.name, rest, io);
+  } catch (e) {
+    if (e instanceof CliError) {
+      io.err(`hindsight ${cmd.name}: ${e.message}`);
+      io.err(`Usage: ${cmd.usage}`);
+      return EXIT.error;
+    }
+    io.err(`hindsight ${cmd.name}: ${(e as Error).message}`);
+    return EXIT.error;
+  }
 }
+
+export type { Io };

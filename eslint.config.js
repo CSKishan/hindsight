@@ -66,7 +66,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/core/**/*.test.ts'],
+    files: ['packages/core/**/*.test.ts', 'packages/core/test/**/*.ts'],
     rules: { 'no-restricted-imports': 'off' },
   },
   {
