@@ -264,7 +264,7 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
   - A move is never shorter than the time that keeps every 60 fps frame within 0.2·pitchX of centre travel and a 5% width change (SPEC §10.5).
   - The bound uses the easing's maximum slope (cubic 3, quad 2, sine π/2), plus a 2% margin.
   - When it applies, the move takes longer than its nominal duration and the hold before it shortens. When even the whole interval is too short, the beat is flagged (`fastMove`); a hold squeezed under `minHold` is flagged `shortHold`.
-  - Without the guard, a long glide (d ≈ 10) or a swoop between distant regions breaks §10.5. With it, every continuity test passes, including the demo's real aligned timings.
+  - Without the guard, a long glide (d ≈ 10) or a swoop between distant regions breaks §10.5. With it, every continuity test passes, including the demo's real aligned timings. **Confirmed by the owner on 2026-11-28.**
   - The pull-back also stretches past 8 s only if continuity needs it, which only happens on very large boards.
 - **Anchored pull-back:** It starts at the anchor beat's start. Later beats play over the reveal, so their tiles aren't visited; they're flagged `notVisited`, and subtitles stay up.
 - **On-screen beat:** During a move, the beat on screen switches at u = 0.5 (mockup). Subtitles fade over 0.3 s from the pull-back start (the spec gives no length).
