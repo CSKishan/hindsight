@@ -1,0 +1,5 @@
+{style}
+
+Scene: {scene}
+
+Use {act_colour_name} as the dominant accent colour. All signs, screens, papers and boards are blank, with no lettering.

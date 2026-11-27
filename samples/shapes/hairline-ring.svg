@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Hairline ring (should trigger the legibility warning)</title>
+  <g fill="#151a22">
+    <path fill-rule="evenodd" d="M952 512A440 440 0 1 0 72 512A440 440 0 1 0 952 512ZM946 512A434 434 0 1 0 78 512A434 434 0 1 0 946 512Z"/>
+  </g>
+</svg>

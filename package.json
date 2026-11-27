@@ -1,0 +1,42 @@
+{
+  "name": "hindsight-monorepo",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Turn a logo into a hidden storyboard for narrated videos.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @hindsight/studio dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck && tsc -p tsconfig.scripts.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "pnpm --filter @hindsight/studio e2e",
+    "samples": "tsx scripts/gen-samples.ts",
+    "samples:check": "tsx scripts/gen-samples.ts --check",
+    "licenses:check": "tsx scripts/check-licenses.ts",
+    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm samples:check && pnpm licenses:check"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.0.0",
+    "@hindsight/core": "workspace:*",
+    "eslint": "^10.0.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.4.0",
+    "hindsight-cli": "workspace:*",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

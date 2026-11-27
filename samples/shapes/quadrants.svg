@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Four quadrants of a disc</title>
+  <g fill="#d9622b">
+    <path d="M521.9 502.1L971.9 502.1A450 450 0 0 0 521.9 52.1Z"/>
+  </g>
+  <g fill="#e3a92b">
+    <path d="M502.1 502.1L502.1 52.1A450 450 0 0 0 52.1 502.1Z"/>
+  </g>
+  <g fill="#2a8c82">
+    <path d="M502.1 521.9L52.1 521.9A450 450 0 0 0 502.1 971.9Z"/>
+  </g>
+  <g fill="#2d3a5c">
+    <path d="M521.9 521.9L521.9 971.9A450 450 0 0 0 971.9 521.9Z"/>
+  </g>
+</svg>

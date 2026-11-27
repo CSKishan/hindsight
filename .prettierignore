@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+dist/
+coverage/
+reference/
+samples/
+SPEC.md
+docs/KICKOFF.md
+test-results/
+playwright-report/

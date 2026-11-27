@@ -1,0 +1,64 @@
+# CLAUDE.md
+
+Working notes for Claude Code on this repo.
+
+## Source of truth
+
+- `SPEC.md` defines what to build, and in what order (section 17, milestones M0–M7).
+- `reference/hindsight-mockup.html` is the reference for the look and camera feel (spec sections 10–11 and 21).
+- `reference/hindsight-subtitles.html` is the reference for subtitle preset defaults (`PRESETS`, spec section 12). The file is about 360 KB because line 163 embeds images. Read `PRESETS` at lines 178–232 with an offset, not the whole file.
+- When the spec and a reference file disagree, the spec wins, except for subtitle preset default values, where `PRESETS` wins.
+
+## How to work
+
+- Do one milestone at a time. At the end of each, run its acceptance checks and summarise what passed, what failed and any open questions. Then stop and wait. Commit at the end of each milestone.
+- Keep `packages/core` free of DOM and browser APIs. Its tsconfig has no DOM lib and ESLint bans browser globals and `node:*` imports there (tests excepted).
+- Keep everything deterministic: one seeded PRNG (`mulberry32` / `createRng` from `@hindsight/core`), consumed in a fixed order.
+- Record judgement calls in `docs/decisions.md` (date, decision, reason, alternatives).
+- Add a dependency only if it's MIT, Apache-2.0, BSD or ISC. Ask first for anything else. `pnpm licenses:check` enforces this; build-time exceptions are listed in `scripts/check-licenses.ts`.
+- Never modify user files in place. The CLI writes copies, and the Studio downloads new files.
+- Don't add AI generation, accounts, servers or telemetry.
+
+## Commands
+
+Node ≥ 20.19 (CI uses 22, see `.nvmrc`), pnpm 12.
+
+| Command                                           | What it does                                                                                                                  |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm i`                                          | Install. The pnpm release-age policy is on, so very new versions may be refused. Pin the previous version.                    |
+| `pnpm dev`                                        | Studio dev server at http://localhost:5173                                                                                    |
+| `pnpm build`                                      | Build the CLI bundle (`packages/cli/dist`) and the Studio (`apps/studio/dist`)                                                |
+| `pnpm test`                                       | Vitest for every project (`core`, `render`, `cli`, `scripts`)                                                                 |
+| `pnpm e2e`                                        | Playwright (Chromium) against the built Studio. First run: `pnpm --filter @hindsight/studio exec playwright install chromium` |
+| `pnpm lint` / `pnpm format` / `pnpm format:check` | ESLint and Prettier                                                                                                           |
+| `pnpm typecheck`                                  | `tsc` per package, plus `scripts/`                                                                                            |
+| `pnpm samples` / `pnpm samples:check`             | Regenerate the derived samples, or verify the committed ones match                                                            |
+| `pnpm licenses:check`                             | Licence allow-list gate                                                                                                       |
+| `pnpm check`                                      | Everything CI runs except e2e                                                                                                 |
+| `npx hindsight --help`                            | The CLI, from the repo root, after `pnpm build`                                                                               |
+
+Running one test file: `pnpm vitest run packages/core/src/rng.test.ts`.
+
+## Layout
+
+```
+packages/core/     @hindsight/core: pure TS (schema, script, beats, timing, subtitles, layout, path, camera…). Exports TS source.
+packages/render/   @hindsight/render: renderFrame() on Canvas 2D / OffscreenCanvas. Exports TS source.
+packages/cli/      hindsight-cli: bin "hindsight", bundled with esbuild (build.mjs) to dist/hindsight.js
+apps/studio/       Vite + React Studio; e2e/ holds the Playwright specs
+scripts/           gen-samples.ts (+ lib/: png, shapes, font, mini-script), check-licenses.ts
+samples/           shapes/, demo/ (script.md, timings, SRT, truth), images/ (3 naming variants), style-blocks/
+docs/              decisions.md, KICKOFF.md (later: pipeline.md, formats.md, user guide)
+reference/         the two HTML references (never edited)
+.github/workflows/ ci.yml (lint → e2e), pages.yml (deploys the Studio to GitHub Pages)
+```
+
+## Test approach
+
+- Unit tests sit next to the code (`*.test.ts`) and run with Vitest. Golden values use inline snapshots.
+- Sample-driven tests read from `samples/`. Ground truth for timing alignment is `samples/demo/truth.beats.json`, produced independently of `core`.
+- E2E tests run in `apps/studio/e2e/`, against the production build.
+
+## Repo
+
+- GitHub: `CSKishan/hindsight` (public). Studio: https://cskishan.github.io/hindsight/

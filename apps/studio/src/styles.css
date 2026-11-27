@@ -1,0 +1,234 @@
+/* Palette and type follow reference/hindsight-mockup.html. Bundled fonts arrive in M4/M5. */
+:root {
+  --bg: #eef0f3;
+  --surface: #ffffff;
+  --ink: #151a22;
+  --muted: #5a6475;
+  --line: #cdd3dc;
+  --board: #fafbfc;
+  --act1: #e0523f;
+  --act2: #f0b429;
+  --act3: #2fa36b;
+  --act4: #3b7de0;
+  --display: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1116;
+    --surface: #161b22;
+    --ink: #e8ecf2;
+    --muted: #9aa5b6;
+    --line: #2b3340;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.mono {
+  font-family: var(--mono);
+}
+.dim {
+  color: var(--muted);
+}
+.small {
+  font-size: 12px;
+}
+h1,
+h2 {
+  margin: 0;
+}
+h1 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-mark {
+  width: 22px;
+  height: 12.4px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--act1) 0 25%,
+    var(--act2) 0 50%,
+    var(--act3) 0 75%,
+    var(--act4) 0
+  );
+}
+.tagline {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.version {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+@media (max-width: 760px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.steps {
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  padding: 12px 10px;
+}
+.steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.step {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.step:hover {
+  border-color: var(--line);
+}
+.step[aria-current='step'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.step:focus-visible {
+  outline: 2px solid var(--act4);
+  outline-offset: 2px;
+}
+.step-num {
+  width: 20px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.main {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.cardhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.panel p {
+  margin: 0;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 20, 28, 0.82);
+  color: #fff;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.screen,
+.director {
+  position: relative;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background-color: var(--board);
+  background-image: radial-gradient(rgba(27, 35, 48, 0.14) 1.2px, transparent 1.3px);
+  background-size: 20px 20px;
+  display: grid;
+  place-items: center;
+}
+.screen {
+  aspect-ratio: 16 / 9;
+}
+.director {
+  aspect-ratio: 1 / 1;
+}
+.empty {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 20, 28, 0.82);
+  color: #fff;
+  font-size: 13px;
+}

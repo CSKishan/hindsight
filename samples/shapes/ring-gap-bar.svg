@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Ring with a gap and a bar</title>
+  <g fill="#151a22">
+    <path d="M849.06 229.17A440 440 0 1 0 952 512L802 512A290 290 0 1 1 734.15 325.59Z"/>
+    <rect x="512" y="478" width="436" height="93"/>
+  </g>
+</svg>

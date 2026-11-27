@@ -1,0 +1,69 @@
+/**
+ * Licence gate (CLAUDE.md, SPEC §6): dependencies must be MIT, Apache-2.0, BSD or ISC.
+ *
+ * - Everything that ships (production deps of every workspace package) must be allow-listed,
+ *   with no exceptions.
+ * - Build-time-only transitive tooling may use the named exceptions below, which were approved
+ *   on 2026-11-28 (see docs/decisions.md). Any other licence fails the check.
+ */
+import { execSync } from 'node:child_process';
+
+const ALLOWED = new Set(['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD']);
+
+/** name → licence. Dev-only, never bundled into the Studio or the CLI. */
+const DEV_EXCEPTIONS: Record<string, string> = {
+  lightningcss: 'MPL-2.0', // CSS transformer required by Vite 8
+  'lightningcss-win32-x64-msvc': 'MPL-2.0',
+  'lightningcss-linux-x64-gnu': 'MPL-2.0',
+  'lightningcss-linux-x64-musl': 'MPL-2.0',
+  'lightningcss-darwin-arm64': 'MPL-2.0',
+  'lightningcss-darwin-x64': 'MPL-2.0',
+  'caniuse-lite': 'CC-BY-4.0', // browser data, via Babel in eslint-plugin-react-hooks
+  minimatch: 'BlueOak-1.0.0', // via ESLint
+  '@isaacs/nonrecursive-glob-match': 'BlueOak-1.0.0',
+};
+
+interface Entry {
+  name: string;
+  versions: string[];
+  license: string;
+}
+
+function list(args: string[]): Entry[] {
+  // Fixed arguments only, so going through the shell (needed for pnpm.cmd on Windows) is safe.
+  const out = execSync(`pnpm licenses list --json ${args.join(' ')}`, {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const json = JSON.parse(out) as Record<string, Entry[]>;
+  return Object.values(json).flat();
+}
+
+/** Accepts SPDX expressions such as "(MIT OR Apache-2.0)" when any OR-branch is allowed. */
+function isAllowed(license: string): boolean {
+  const parts = license.replace(/[()]/g, '').split(/\s+OR\s+/i);
+  return parts.some((p) => ALLOWED.has(p.trim()));
+}
+
+const problems: string[] = [];
+
+for (const e of list(['-r', '--prod'])) {
+  if (!isAllowed(e.license))
+    problems.push(`shipped dependency ${e.name}@${e.versions.join(',')}: ${e.license}`);
+}
+
+const all = list(['-r']);
+for (const e of all) {
+  if (isAllowed(e.license)) continue;
+  if (DEV_EXCEPTIONS[e.name] === e.license) continue;
+  problems.push(
+    `dev dependency ${e.name}@${e.versions.join(',')}: ${e.license} (not allow-listed)`,
+  );
+}
+
+if (problems.length) {
+  console.error('Licence check failed:\n  ' + problems.join('\n  '));
+  console.error('Ask before adding anything that is not MIT, Apache-2.0, BSD or ISC (CLAUDE.md).');
+  process.exit(1);
+}
+console.log(`Licence check OK (${all.length} packages).`);

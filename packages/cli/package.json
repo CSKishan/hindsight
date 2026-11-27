@@ -1,0 +1,25 @@
+{
+  "name": "hindsight-cli",
+  "version": "0.0.0",
+  "description": "Text-only command-line tool for the Hindsight video pipeline (beats, prompts, align, images, check).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "hindsight": "./bin/hindsight.js"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@hindsight/core": "workspace:*",
+    "esbuild": "^0.28.2"
+  }
+}
