@@ -62,12 +62,46 @@ export const SubtitleSettings = z
   })
   .prefault({});
 
+export const LayoutSettings = z
+  .object({
+    gapX: num(0.075, 0, 0.5),
+    gapY: num(0.11, 0, 0.5),
+    brickOffset: z.union([z.literal(0), z.literal(0.5)]).default(0.5),
+    minCoverage: num(0.35, 0.1, 0.9),
+    legibilityWarn: num(0.65, 0.3, 0.95),
+  })
+  .prefault({});
+
+export const PaletteSettings = z
+  .object({
+    colourCount: z.union([z.literal('auto'), z.number().int().min(2).max(8)]).default('auto'),
+  })
+  .prefault({});
+
+export const ActSettings = z
+  .object({
+    source: z.enum(['logoColours', 'script']).default('logoColours'),
+  })
+  .prefault({});
+
+/** Only the reveal framing keys are needed before M3/M4; the rest arrive with the camera. */
+export const RevealSettings = z
+  .object({
+    margin: num(1.18, 1, 3),
+    wordmarkSpace: num(0.32, 0, 1),
+  })
+  .prefault({});
+
 export const SettingsSchema = z.object({
   beats: BeatsSettings,
   prompts: PromptSettings,
   timing: TimingSettings,
   images: ImageSettings,
   subtitles: SubtitleSettings,
+  layout: LayoutSettings,
+  palette: PaletteSettings,
+  acts: ActSettings,
+  reveal: RevealSettings,
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;

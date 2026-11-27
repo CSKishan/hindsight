@@ -36,3 +36,12 @@ export * from './images/metadata.ts';
 export * from './images/order.ts';
 
 export * from './pipeline.ts';
+
+export * from './logo/colour.ts';
+export * from './logo/raster.ts';
+export * from './logo/mask.ts';
+export * from './logo/palette.ts';
+export * from './layout/fit.ts';
+export * from './layout/acts.ts';
+export * from './layout/refit.ts';
+export * from './layout/logo-layout.ts';

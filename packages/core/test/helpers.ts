@@ -17,3 +17,17 @@ export interface TruthBeat {
 }
 export const truth = () =>
   (JSON.parse(readSample('demo/truth.beats.json')) as { beats: TruthBeat[] }).beats;
+
+/**
+ * Best wall time (ms) of `runs` calls. Timing budgets use the best run so CPU contention from
+ * other test files running in parallel doesn't fail them; the first call also warms the JIT.
+ */
+export function bestOf(runs: number, fn: () => unknown): number {
+  let best = Infinity;
+  for (let i = 0; i < runs; i++) {
+    const t0 = performance.now();
+    fn();
+    best = Math.min(best, performance.now() - t0);
+  }
+  return best;
+}

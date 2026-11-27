@@ -177,3 +177,59 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 ### 2026-11-28: One pipeline module for CLI and Studio
 
 - **Decision:** `core/src/pipeline.ts` (`runBeats`, `runPrompts`, `runAlign`, `runImages`, `runCheck`) works on file contents. The CLI only does file I/O around it. The end-to-end tests compare the CLI's files with both these functions and the lower-level core functions.
+
+## M2: Layout and acts
+
+### 2026-11-28: Rasterising stays out of core
+
+- **Decision:** `core` takes RGBA pixels (`RgbaImage`) and normalises them so the longest side is exactly 1024 px. It area-averages when shrinking and uses bilinear when enlarging, both alpha-weighted. Turning SVG, PNG or WebP into pixels is the Studio's job (canvas, M4). Tests decode the sample PNGs with a test-only decoder.
+- **Reason:** SVG rasterisation needs a browser. Keeping `core` DOM-free (SPEC §0) means it accepts pixels.
+
+### 2026-11-28: Mask details
+
+- **Specks:** Specks are 4-connected inside components smaller than 0.1% of the image area (about 1,049 px at 1024²). Holes aren't filled.
+- **Background mode:** Pixels with alpha below 128 are always outside, even in background mode. A user-chosen background colour forces background mode.
+
+### 2026-11-28: Palette details (k = 1 allowed)
+
+- **Speed:** k-means runs on unique sampled colours weighted by count. Logos have few distinct colours, so this is fast and gives identical results to running on raw pixels.
+- **One colour:** When the inside is effectively one colour (rms ΔE < 5 from its mean), k = 1. SPEC §8.9 says "elbow (2–8)", but a single-colour mark such as the ring, the H or the star must not be split in two.
+- **Elbow:** Otherwise the smallest k in 2–8 where SSE(k)/SSE(1) < 0.04, or where the next k improves SSE by less than 2% of SSE(1).
+- **RNG order:** sample draws (only above 65,536 inside pixels), then k-means++ seeding for k = 1…9 in order.
+- **Entries:** Each entry's hex is the mean RGB of its members. Entries are sorted by share and get the ids `c1`, `c2`, …
+
+### 2026-11-28: Fit details
+
+- **Coverage:** an integral image read bilinearly at the fractional tile corners. This is exact for axis-aligned rectangles.
+- **IoU:** `Σ coverage·tileArea / (maskArea + N·tileArea − Σ coverage·tileArea)`. The gaps between tiles count against it, so a perfectly tiled solid shape tops out around 0.84 with the default gaps. Measured: ring 0.71–0.78 and "H" 0.73–0.79 at N ≥ 100; hairline ring 0.24–0.55.
+- **Size search:**
+  - Binary search for the largest tile width that still gives ≥ N candidates in some phase.
+  - Then 13 widths across ±3%. At each, the phase with the best IoU among those with ≥ N candidates is trimmed to N.
+  - The best IoU after trimming wins.
+- **Trim:**
+  - Pre-existing islands of 1–2 tiles are dropped first, while the count allows.
+  - Removal then follows the spec order: lowest coverage first, ties broken by distance from the mask centroid (farthest first). A removal is skipped if it would leave a neighbouring island under 3 tiles. Neighbours are the same row ±1 pitch, plus adjacent rows within 1 pitch horizontally.
+  - If nothing more can go without stranding a small island, removal falls back to plain order.
+- **Tiles:**
+  - `x`, `y` are tile **centres** (as in the mockup), in board units.
+  - Ids run 0…N−1 in reading order (row, then x).
+  - Colours are a majority vote of the palette index over 12×7 points, falling back to every pixel in the tile.
+- **Minimum tile width:** 2 board units. Below that the fit fails with "This logo can't hold N tiles."
+- **Colour warning:** A colour with 0 tiles is warned too ("gets no tiles and won't show"), alongside the spec's 1–2 tile case.
+- **`revealTilePx`:** Measured at 1920 px wide, 16:9, with the final-frame formula from SPEC §10.4.
+
+### 2026-11-28: Acts
+
+- **Region angle:** measured around the board centre (the centre of the tile bounds), clockwise from 12 o'clock. Ties break by colour id.
+- **Act ids:** Logo-colour act ids derive from the colour id, so they survive re-plans. The default names are "Region 1…n" until the user renames them.
+- **Dealing beats:** Beats go to regions in script order, each region taking as many beats as it has tiles.
+- **From script:** `cutIntoActs` cuts any tile order into script-sized segments with majority colours. M3 feeds it the planned path.
+
+### 2026-11-28: Re-fit
+
+- **Decision:** Tiles are matched old → new by centre distance within a quarter pitch (greedy, nearest first). Pins follow their matched tile; pins whose tile vanished are returned as dropped. Unmatched new tiles are the "moved" set for the director's view.
+
+### 2026-11-28: Timing budgets in tests
+
+- **Decision:** Budget tests (parse, alignment, chunking, layout) assert the best of 2–3 runs.
+- **Reason:** Vitest runs test files in parallel. A single run of the 3,500-word parse measured 60 ms while the layout tests were saturating the CPU, against 13 ms cold and 6 ms warm when run alone. The best run measures the code, not the contention.

@@ -49,7 +49,10 @@ packages/core/     @hindsight/core: pure TS, exports TS source.
                      src/beats/ ids, build, estimate, numbering, edit, reimport
                      src/timing/ parse, align · src/subtitles/ presets (PRESETS port), chunk, formats
                      src/images/ sha1, metadata (PNG chunks, sizes, prompts), order
-                     test/: sample-driven tests (acceptance checks live here)
+                     src/logo/ colour (Lab), raster (RgbaImage, resize to 1024), mask, palette (seeded k-means)
+                     src/layout/ fit (exact-N tiles), acts (colour regions, script cuts), refit, logo-layout
+                     test/: sample-driven tests (acceptance checks live here); test/png.ts decodes PNGs for tests;
+                       timing budgets use bestOf() from test/helpers.ts
 packages/render/   @hindsight/render: renderFrame() on Canvas 2D / OffscreenCanvas. Exports TS source.
 packages/cli/      hindsight-cli: bin "hindsight", bundled with esbuild (build.mjs) to dist/hindsight.js.
                      src/commands.ts holds the 5 commands; src/io.ts refuses to overwrite inputs
