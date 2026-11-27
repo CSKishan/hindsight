@@ -84,12 +84,52 @@ export const ActSettings = z
   })
   .prefault({});
 
-/** Only the reveal framing keys are needed before M3/M4; the rest arrive with the camera. */
 export const RevealSettings = z
   .object({
+    pullDuration: num(8, 1, 30),
+    endHold: num(4, 0, 30),
+    tailPad: num(0.5, 0, 10),
+    /** Beat id: start the pull-back at this beat's start (narration continues over the reveal). */
+    anchorBeat: z.string().nullable().default(null),
+    washStrength: num(0.95, 0, 1),
+    washSource: z.enum(['logo', 'act']).default('logo'),
     margin: num(1.18, 1, 3),
     wordmarkSpace: num(0.32, 0, 1),
+    wordmarkText: z.string().default(''),
+    wordmarkFont: z.string().default('DM Sans'),
+    wordmarkWeight: num(700, 100, 900),
+    wordmarkColour: z.string().default('#151a22'),
+    peek: z.boolean().default(false),
+    peekAt: num(0.5, 0.1, 0.9),
   })
+  .prefault({});
+
+export const PathSettings = z
+  .object({
+    hopWindow: num(4, 1, 12),
+    nudgeMax: num(1.7, 0.5, 5),
+    maxMove: num(4, 1, 20),
+  })
+  .prefault({});
+
+export const CameraSettings = z
+  .object({
+    fill: num(0.78, 0.55, 1),
+    fillVertical: num(0.92, 0.55, 1),
+    holdPush: num(0.05, 0, 0.15),
+    nudgeDuration: num(0.8, 0.1, 5),
+    glideBase: num(0.9, 0.1, 5),
+    glidePerPitch: num(0.12, 0, 1),
+    glideMax: num(1.8, 0.1, 6),
+    swoopDuration: num(2.0, 0.1, 6),
+    glideDip: num(1.3, 1, 4),
+    swoopDip: num(2.3, 1, 4),
+    easing: z.enum(['inOutCubic', 'inOutQuad', 'inOutSine']).default('inOutCubic'),
+  })
+  .prefault({});
+
+export const VisibilitySettings = z
+  .object({ mode: z.enum(['all', 'appear', 'sealed']).default('all') })
   .prefault({});
 
 export const SettingsSchema = z.object({
@@ -101,6 +141,9 @@ export const SettingsSchema = z.object({
   layout: LayoutSettings,
   palette: PaletteSettings,
   acts: ActSettings,
+  path: PathSettings,
+  camera: CameraSettings,
+  visibility: VisibilitySettings,
   reveal: RevealSettings,
 });
 

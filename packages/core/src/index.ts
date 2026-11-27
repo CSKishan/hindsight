@@ -45,3 +45,8 @@ export * from './layout/fit.ts';
 export * from './layout/acts.ts';
 export * from './layout/refit.ts';
 export * from './layout/logo-layout.ts';
+
+export * from './path/plan.ts';
+export * from './camera/easing.ts';
+export * from './camera/timeline.ts';
+export * from './path/project-path.ts';

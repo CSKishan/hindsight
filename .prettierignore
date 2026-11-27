@@ -7,3 +7,4 @@ SPEC.md
 docs/KICKOFF.md
 test-results/
 playwright-report/
+**/__golden__/

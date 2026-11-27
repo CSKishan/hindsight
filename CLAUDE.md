@@ -51,8 +51,11 @@ packages/core/     @hindsight/core: pure TS, exports TS source.
                      src/images/ sha1, metadata (PNG chunks, sizes, prompts), order
                      src/logo/ colour (Lab), raster (RgbaImage, resize to 1024), mask, palette (seeded k-means)
                      src/layout/ fit (exact-N tiles), acts (colour regions, script cuts), refit, logo-layout
+                     src/path/ plan (NN, 2-opt, jitter, pins), project-path (logo or script acts)
+                     src/camera/ easing, timeline (segments, cameraAt, continuity guard, visibility)
                      test/: sample-driven tests (acceptance checks live here); test/png.ts decodes PNGs for tests;
                        timing budgets use bestOf() from test/helpers.ts
+                     test/__golden__/: golden camera trajectory (JSON + SVG); update with `pnpm vitest run -u`
 packages/render/   @hindsight/render: renderFrame() on Canvas 2D / OffscreenCanvas. Exports TS source.
 packages/cli/      hindsight-cli: bin "hindsight", bundled with esbuild (build.mjs) to dist/hindsight.js.
                      src/commands.ts holds the 5 commands; src/io.ts refuses to overwrite inputs

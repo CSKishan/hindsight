@@ -233,3 +233,45 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 
 - **Decision:** Budget tests (parse, alignment, chunking, layout) assert the best of 2–3 runs.
 - **Reason:** Vitest runs test files in parallel. A single run of the 3,500-word parse measured 60 ms while the layout tests were saturating the CPU, against 13 ms cold and 6 ms warm when run alone. The best run measures the code, not the contention.
+
+## M3: Path, timeline, camera
+
+### 2026-11-28: One seed, one stream per stage
+
+- **Decision:** Each stage that needs randomness starts its own mulberry32 stream from the project seed, and consumes it in a documented order: the palette (`logo/palette.ts`) and the path (`path/plan.ts`).
+- **Reason:** A stage's output then depends only on its inputs and the seed. That's what memoising stages (SPEC §6) needs, and recomputing one stage never shifts another's random numbers.
+- **Alternatives:** A single shared stream threaded through every stage, which would make the path depend on how many numbers the palette drew.
+
+### 2026-11-28: Path details
+
+- **Distance:** In pitch units, distance is the Euclidean distance divided by `pitchX` (as in the mockup).
+- **2-opt:** "Up to 2000 iterations" means up to 2000 improving reversals. A precomputed distance matrix keeps N = 300 well under the 200 ms budget.
+- **Hop jitter:**
+  - Jitter windows start after the start tile, which stays fixed.
+  - The follow-up sweep only accepts reversals that **reduce** the number of long moves. A sweep that also accepted plain distance improvements would mostly undo the jitter, and `hopWindow` ("higher hop means more glides") would stop mattering.
+  - `hopWindow` = 1 turns jitter off.
+- **Pins:**
+  - Rejected with a message when the beat or tile no longer exists, when a beat or tile is pinned twice (the first pin wins), or, in logo-colour mode, when the tile sits in another act's colour region.
+  - The local 2-opt after pinning only reverses segments within ±8 positions of a pin. It never spans a pinned position or an act boundary.
+- **Script-act mode:** One global path starts at the tile nearest the board's top-left, then is cut into the script's act sizes. Each act takes its segment's majority tile colour unless the user picked one.
+  - On a shape two tiles thick (the ring), the path runs down one side of the band and back up the other, so neighbouring acts can interleave spatially while staying contiguous in time. Logo-colour mode doesn't have this.
+
+### 2026-11-28: Timeline details and the continuity guard (differs from the SPEC durations)
+
+- **Arrivals:** Arrivals are clamped to be non-decreasing. The first hold starts at t = 0 even when beat 0 starts later.
+- **Minimum hold:** As in the spec: `D = min(kind duration, 0.4 · interval)`. If the hold would be shorter than `minHold`, the move shortens first, to a floor of 0.25 s.
+- **Continuity guard:**
+  - A move is never shorter than the time that keeps every 60 fps frame within 0.2·pitchX of centre travel and a 5% width change (SPEC §10.5).
+  - The bound uses the easing's maximum slope (cubic 3, quad 2, sine π/2), plus a 2% margin.
+  - When it applies, the move takes longer than its nominal duration and the hold before it shortens. When even the whole interval is too short, the beat is flagged (`fastMove`); a hold squeezed under `minHold` is flagged `shortHold`.
+  - Without the guard, a long glide (d ≈ 10) or a swoop between distant regions breaks §10.5. With it, every continuity test passes, including the demo's real aligned timings.
+  - The pull-back also stretches past 8 s only if continuity needs it, which only happens on very large boards.
+- **Anchored pull-back:** It starts at the anchor beat's start. Later beats play over the reveal, so their tiles aren't visited; they're flagged `notVisited`, and subtitles stay up.
+- **On-screen beat:** During a move, the beat on screen switches at u = 0.5 (mockup). Subtitles fade over 0.3 s from the pull-back start (the spec gives no length).
+- **Peek:** The optional mid-video peek (`reveal.peek`, off by default) is deferred to M4, with the renderer. Its settings already exist.
+
+### 2026-11-28: Golden camera trajectory
+
+- **Decision:** `packages/core/test/__golden__/ring-101-seed11.camera.json` samples the camera at 5 fps, rounded to 0.01 board units. Setup: ring sample, N = 101, seed 11, script acts 25/25/25/26 like the mockup's four acts, fixed 4.5 s beats, 16:9.
+- **Picture:** `ring-101-seed11.camera.svg` draws the tiles by act, the planned path, the camera centre and every 10th held frame, for people to compare with the mockup.
+- **Updating:** Both are file snapshots. Update them deliberately with `pnpm vitest run -u`. Prettier ignores `__golden__/`.
