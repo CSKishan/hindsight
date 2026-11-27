@@ -193,7 +193,7 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 ### 2026-11-28: Palette details (k = 1 allowed)
 
 - **Speed:** k-means runs on unique sampled colours weighted by count. Logos have few distinct colours, so this is fast and gives identical results to running on raw pixels.
-- **One colour:** When the inside is effectively one colour (rms ΔE < 5 from its mean), k = 1. SPEC §8.9 says "elbow (2–8)", but a single-colour mark such as the ring, the H or the star must not be split in two.
+- **One colour:** When the inside is effectively one colour (rms ΔE < 5 from its mean), k = 1. SPEC §8.9 says "elbow (2–8)", but a single-colour mark such as the ring, the H or the star must not be split in two. **Confirmed by the owner on 2026-11-28.**
 - **Elbow:** Otherwise the smallest k in 2–8 where SSE(k)/SSE(1) < 0.04, or where the next k improves SSE by less than 2% of SSE(1).
 - **RNG order:** sample draws (only above 65,536 inside pixels), then k-means++ seeding for k = 1…9 in order.
 - **Entries:** Each entry's hex is the mean RGB of its members. Entries are sorted by share and get the ids `c1`, `c2`, …
