@@ -268,10 +268,70 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
   - The pull-back also stretches past 8 s only if continuity needs it, which only happens on very large boards.
 - **Anchored pull-back:** It starts at the anchor beat's start. Later beats play over the reveal, so their tiles aren't visited; they're flagged `notVisited`, and subtitles stay up.
 - **On-screen beat:** During a move, the beat on screen switches at u = 0.5 (mockup). Subtitles fade over 0.3 s from the pull-back start (the spec gives no length).
-- **Peek:** The optional mid-video peek (`reveal.peek`, off by default) is deferred to M4, with the renderer. Its settings already exist.
+- **Peek:** The optional mid-video peek (`reveal.peek`, off by default) arrived in M4; see the M4 section.
 
 ### 2026-11-28: Golden camera trajectory
 
 - **Decision:** `packages/core/test/__golden__/ring-101-seed11.camera.json` samples the camera at 5 fps, rounded to 0.01 board units. Setup: ring sample, N = 101, seed 11, script acts 25/25/25/26 like the mockup's four acts, fixed 4.5 s beats, 16:9.
 - **Picture:** `ring-101-seed11.camera.svg` draws the tiles by act, the planned path, the camera centre and every 10th held frame, for people to compare with the mockup.
 - **Updating:** Both are file snapshots. Update them deliberately with `pnpm vitest run -u`. Prettier ignores `__golden__/`.
+
+## M4: Studio parity with the mockup
+
+### 2026-11-28: OFL fonts are the one shipped licence exception
+
+- **Decision:** DM Sans and IBM Plex Mono ship through the `@fontsource/*` packages (OFL-1.1). The licence check allows OFL-1.1 for `@fontsource/*` packages only. The Studio build emits the font licences as `fonts/LICENSES.txt`, linked from the footer. The other five fonts in SPEC §12.4 come with the subtitle presets in M5.
+- **Reason:** SPEC §12.4 and §20 require bundled, self-hosted OFL fonts, but the dependency rule allows only MIT, Apache, BSD and ISC. **Approved by the owner on 2026-11-28.**
+- **Alternatives:** Committing the font files by hand (same licence, no updates); system fonts (the look and the reveal golden would depend on the machine).
+
+### 2026-11-28: renderFrame and Derived
+
+- **Decision:** `renderFrame(ctx, project, derived, assets, t, target)` takes `project = { settings, palette, pins }` and `derived = { layout, path, beats, acts, timeline, cues }`, with beats in path order and the acts in effect (colour regions or script acts). It returns the camera state, the number of tiles drawn and the cue on screen. `target.pixelRatio` (optional) keeps screen-space thresholds in CSS pixels.
+- **Studio pipeline:** `apps/studio/src/derive.ts` chains the core stages (beats → logo analysis → layout → path → timeline → cues). Each stage is memoised on its inputs by identity, and settings changes replace only the changed group, so moving a camera slider re-runs only the timeline. The file has no DOM code, so the export worker (M6) can reuse it.
+- **Reason:** One function for preview and export (SPEC §11). Everything the renderer reads is a pure function of the project.
+- **Settings:** The `look` and `export` groups (SPEC §13) exist from M4. The preview aspect is `export.aspect`, so the preview and the export never disagree.
+
+### 2026-11-28: Look details
+
+- **Scale:** Placeholder drawing is designed at the mockup's 160 bu tile and scaled to the layout's tile width. So are `look.radius` (5 bu on a 160 bu tile) and the dot grid (one dot every quarter tile width). Layout tiles are about 50–70 bu wide (1 bu = 1 mask pixel), so a literal 5 bu radius would make tiles look round.
+- **Placeholder:** The act colour at 35% over the board (SPEC §11), the beat number and label (top left and right), the mockup's image glyph and the first 60 characters of the text, cut at a word, in up to two lines. The number shows once a tile is at least 52 CSS px wide on screen (the mockup's threshold). The glyph and text show from 130 px, where the text is about 7 px tall. Placeholder text fades with the reveal.
+- **Wash:** Placeholder tiles blend the act tint and the wash colour into one fill. Image tiles get the wash as an overlay. `washSource` picks the logo colour (the tile's palette colour) or the act colour.
+- **Border:** `look.borderOpacity` (0.15) in ink, fading with the reveal, about 1 CSS pixel wide. The mockup's darker 0.6 outline is a wireframe style; the spec's value wins.
+- **Wordmark:** Bottom centre, 8.5% of the frame width, letter-spacing −0.02 em, bottom edge 3% of the width above the frame bottom (the mockup's CSS), shrunk to fit 90% of the width.
+- **Dot grid:** One repeating-pattern fill rather than one rectangle per dot. With 300 tiles at 1080p, per-dot drawing cost up to 8 ms a frame mid pull-back.
+
+### 2026-11-28: Subtitles in M4
+
+- **Decision:** M4 draws the subtitle layer with the line-based look of the presets (box, label chip on a beat's first cue, emphasis colour, stroke, shadow, fade/pop/slide-up). Word-mode presets (Pop words, the 9:16 default) render as Clean pill until M5. Karaoke, typewriter, word-by-word, the safe-area guide and the style editor arrive with step 7 in M5.
+- **Reason:** The mockup's caption pill is part of the look M4 must match (SPEC §21). The full preset set is M5's acceptance.
+
+### 2026-11-28: Mid-video peek
+
+- **Decision:** With `reveal.peek` on, a 3 s peek sits inside one hold near `peekAt × pull-back start`. Only holds whose middle lies within 15% of the video from that point qualify, so the peek stays mid-video. Among those, the nearest hold of at least 3 s is used. Otherwise the longest one is used with a shorter peek (flagged `peekShort`), or the peek is skipped below 1.5 s (`peekSkipped`).
+- **Motion:** The width moves towards the final frame in log space with a sin²(πu) profile (smooth at both ends). The centre follows the widening, so the held tile stays in view. The wash rises to 50% of `washStrength` at the middle.
+- **How far it pulls back:** As far as continuity (§10.5) allows. A bisection finds the largest amount whose every 60 fps frame stays within the limits. On the ring with N = 101 it nearly reaches the full reveal; on the H with N = 290 it shows most of the board.
+- **Visibility:** The visibility mode still applies during the peek, so "appear on arrival" shows how far the board has filled in.
+- **Reason:** SPEC §11 says only "a 3-second mini pull-back at reveal.peekAt, with the wash at 50%". A full 3 s pull-back to the final frame would break §10.5 on larger boards.
+
+### 2026-11-28: Studio structure
+
+- **Viewer and stage:** The viewer and the director's view show from step 3 onward (SPEC §5), under the step panel. The act and move chips are HTML over the canvas, as in the mockup, and not part of the video.
+- **Script step stand-in:** Until the full Script step (M5), step 1 picks the demo script or N placeholder beats in K acts (split evenly, remainder last; 101 in 4 gives 25/25/25/26).
+- **Ring sample:** "Load the ring sample" uses the ring logo, 101 placeholder beats in 4 script acts with the mockup's act colours, fixed 4.5 s beats, seed 11 and the wordmark "Hindsight". This is the golden trajectory's setup.
+- **Samples load from their PNGs:** Chromium decodes them with `colorSpaceConversion: 'none'`, so the Studio gets the same pixels as core's tests. The e2e test checks that the Studio's path order, pitch and camera trajectory equal the M3 golden JSON.
+- **Timing without a voiceover:** Estimate (default for scripts) or a fixed hold (default for placeholders), chosen in step 8. This is a Studio choice until the voiceover step (M5).
+- **Keyboard:** ← and → go to the previous or next beat's arrival. Pressing ← more than 0.5 s into a beat first goes back to its start. Shift moves by act the same way. End goes to the reveal, which is the end of the pull-back plus 0.8 s, when the wordmark is fully in. Keys are ignored while typing in a field.
+- **Director's view:** A click seeks to the tile's beat and pauses. Dragging a tile onto another swaps them and pins both beats to their new tiles, replacing earlier pins on those beats or tiles. The path is then re-planned with the same seed. Pins show as locks; moves longer than `path.maxMove` are drawn red with a flag.
+- **URL parameters:** `?sample=&beats=N|demo&acts=&seed=&t=seconds|reveal&mode=&aspect=&speed=&step=` set up a sample, for testing and comparison with the mockup. `&debug=1` adds `window.__hindsight` (camera, info, director positions) for the e2e tests. Nothing is sent anywhere.
+- **Logo URLs:** `fetch` with `mode: 'cors'`, no credentials and no referrer. Any failure shows the spec's message.
+
+### 2026-11-28: Reveal golden screenshot
+
+- **Decision:** `apps/studio/e2e/__screenshots__/studio.spec.ts/ring-101-reveal.png` is the viewer canvas's own pixels (via `toDataURL`, so the HTML chips aren't in it). Setup: the ring sample at the reveal, 1280×800 viewport, device pixel ratio 1. There's one golden for every platform, compared with `maxDiffPixelRatio` 0.01.
+- **Reason:** Playwright stores goldens per platform by default. CI runs Linux and local runs are on Windows, and a Linux golden can't be produced here. Canvas geometry is drawn the same way everywhere; only text antialiasing in the wordmark differs, well under 1% of the pixels. If CI shows otherwise, the fallback is a Linux golden generated in CI.
+- **Updating:** `pnpm --filter @hindsight/studio exec playwright test --update-snapshots`.
+
+### 2026-11-28: Preview speed
+
+- **Measured:** With the H sample at N = 300 on a 1920×1080 canvas, renderFrame takes 1.8 ms median during holds and moves, 3.5 ms median and 8.2 ms at the 95th percentile during the pull-back, and 3.8 ms at the reveal. That leaves room for 60 fps (SPEC §16). Images (M5) will add decode and mip costs.
+- **What made it fit:** The dot pattern, placeholder text only when readable, wrapped lines cached per beat, and one blended fill per placeholder tile.

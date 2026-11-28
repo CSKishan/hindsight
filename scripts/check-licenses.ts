@@ -3,6 +3,7 @@
  *
  * - Everything that ships (production deps of every workspace package) must be allow-listed,
  *   with no exceptions.
+ * - Fonts are the one shipped exception: OFL-1.1, for @fontsource/* packages only.
  * - Build-time-only transitive tooling may use the named exceptions below, which were approved
  *   on 2026-11-28 (see docs/decisions.md). Any other licence fails the check.
  */
@@ -22,6 +23,12 @@ const DEV_EXCEPTIONS: Record<string, string> = {
   minimatch: 'BlueOak-1.0.0', // via ESLint
   '@isaacs/nonrecursive-glob-match': 'BlueOak-1.0.0',
 };
+
+/**
+ * Fonts may ship under OFL-1.1 (SPEC §12.4, approved 2026-11-28). Only font packages, only that licence;
+ * the OFL text ships with the Studio (apps/studio/public/fonts/LICENSES.txt).
+ */
+const isFont = (e: Entry) => e.name.startsWith('@fontsource/') && e.license === 'OFL-1.1';
 
 interface Entry {
   name: string;
@@ -48,13 +55,13 @@ function isAllowed(license: string): boolean {
 const problems: string[] = [];
 
 for (const e of list(['-r', '--prod'])) {
-  if (!isAllowed(e.license))
+  if (!isAllowed(e.license) && !isFont(e))
     problems.push(`shipped dependency ${e.name}@${e.versions.join(',')}: ${e.license}`);
 }
 
 const all = list(['-r']);
 for (const e of all) {
-  if (isAllowed(e.license)) continue;
+  if (isAllowed(e.license) || isFont(e)) continue;
   if (DEV_EXCEPTIONS[e.name] === e.license) continue;
   problems.push(
     `dev dependency ${e.name}@${e.versions.join(',')}: ${e.license} (not allow-listed)`,

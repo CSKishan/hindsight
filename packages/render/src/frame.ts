@@ -1,0 +1,225 @@
+/**
+ * renderFrame (SPEC §11): the one renderer for preview and export. Draw order: board and dot
+ * grid, tiles in view (with visibility modes and the wash), then the screen layer (subtitles and
+ * the wordmark).
+ */
+import {
+  type CameraState,
+  cameraAt,
+  resolveActiveStyle,
+  type ResolvedStyle,
+  getPreset,
+  resolveStyle,
+  type SubtitleCue,
+  tileVisibility,
+} from '@hindsight/core';
+import { cueAt, type Scene, sceneFor } from './scene.ts';
+import { drawSubtitle } from './subtitles.ts';
+import { drawTile } from './tiles.ts';
+import type { Assets, Derived, RenderContext, RenderProject, RenderTarget } from './types.ts';
+import { fontStack } from './util.ts';
+
+/** Dot-grid spacing as a share of the tile width (the mockup: 40 bu dots on 160 bu tiles). */
+const DOT_STEP = 0.25;
+/** The grid only draws when its on-screen spacing is at least this many CSS pixels. */
+const DOT_MIN_PX = 9;
+
+export interface FrameInfo {
+  camera: CameraState;
+  /** Tiles drawn after culling. */
+  drawn: number;
+  /** Index of the cue on screen, or -1. */
+  cue: number;
+}
+
+export function renderFrame(
+  ctx: RenderContext,
+  project: RenderProject,
+  derived: Derived,
+  assets: Assets,
+  t: number,
+  target: RenderTarget,
+): FrameInfo {
+  const { settings } = project;
+  const tl = derived.timeline;
+  const scene = sceneFor(project, derived);
+  const cam = cameraAt(tl, t, settings);
+  const W = target.width;
+  const H = target.height;
+  const pr = target.pixelRatio ?? 1;
+  const z = W / cam.w;
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = settings.look.boardColour;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(z, z);
+  ctx.translate(-cam.x, -cam.y);
+  const visH = (cam.w * H) / W;
+  if (settings.look.dotGrid) drawDots(ctx, cam, visH, z, pr, scene.tileW * DOT_STEP);
+
+  // Cull with a one-tile margin.
+  const tw = scene.tileW;
+  const x0 = cam.x - cam.w / 2 - tw;
+  const x1 = cam.x + cam.w / 2 + tw;
+  const y0 = cam.y - visH / 2 - tw;
+  const y1 = cam.y + visH / 2 + tw;
+  const mode = settings.visibility.mode;
+  let drawn = 0;
+  for (const st of scene.tiles) {
+    const { tile } = st;
+    if (tile.x < x0 || tile.x > x1 || tile.y < y0 || tile.y > y1) continue;
+    const v = tileVisibility(tl, tile.id, t, mode);
+    drawTile(ctx, st, settings.look, assets.images?.get(st.beat.id), {
+      z,
+      pr,
+      alpha: v.alpha,
+      sealed: v.sealed && cam.reveal < 0.01,
+      reveal: cam.reveal,
+      wash: cam.wash,
+      quality: target.quality,
+    });
+    drawn++;
+  }
+
+  // Screen layer.
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  let cue = -1;
+  if (target.subtitles && cam.subtitles > 0) {
+    const style = subtitleStyle(project, tl.aspect);
+    cue = cueAt(derived.cues, t);
+    if (style && cue >= 0) {
+      const c = derived.cues[cue] as SubtitleCue;
+      drawSubtitle(ctx, c, style, {
+        width: W,
+        height: H,
+        t,
+        opacity: cam.subtitles,
+        actColour: actColourFor(scene, derived, c.beatId),
+        showLabel: scene.firstCueOfBeat.get(c.beatId) === cue,
+      });
+    }
+  }
+  drawWordmark(ctx, project, cam.wordmark, W, H);
+  ctx.restore();
+  return { camera: cam, drawn, cue };
+}
+
+const styleCache = new WeakMap<object, Map<string, ResolvedStyle | null>>();
+
+/**
+ * The active style for the aspect. M4 renders line-based styles; word-mode presets (Pop words)
+ * fall back to Clean pill until M5.
+ */
+function subtitleStyle(project: RenderProject, aspect: '16:9' | '9:16'): ResolvedStyle | null {
+  let m = styleCache.get(project.settings);
+  if (!m) {
+    m = new Map();
+    styleCache.set(project.settings, m);
+  }
+  const hit = m.get(aspect);
+  if (hit !== undefined) return hit;
+  let style = resolveActiveStyle(project.settings, aspect) ?? null;
+  if (!style || style.mode === 'words') {
+    const pill = getPreset('clean-pill');
+    style = pill ? resolveStyle(pill, aspect, 42) : null;
+  }
+  m.set(aspect, style);
+  return style;
+}
+
+function actColourFor(scene: Scene, derived: Derived, beatId: string): string {
+  const beat = derived.beats.find((b) => b.id === beatId);
+  const act = derived.acts.find((a) => a.id === beat?.actId);
+  return act?.colourHex ?? scene.tiles[0]?.actColour ?? '#f0b429';
+}
+
+function drawDots(
+  c: RenderContext,
+  cam: { x: number; y: number; w: number },
+  visH: number,
+  z: number,
+  pr: number,
+  step: number,
+): void {
+  if ((z * step) / pr < DOT_MIN_PX) return;
+  const x0 = cam.x - cam.w / 2;
+  const y0 = cam.y - visH / 2;
+  const r = (1.2 * pr) / z;
+  const pattern = dotPattern(c, step, r, z);
+  if (pattern) {
+    // One fill with a repeating pattern: the cost no longer grows with the number of dots.
+    c.fillStyle = pattern;
+    c.fillRect(x0, y0, cam.w, visH);
+    return;
+  }
+  c.fillStyle = DOT_COLOUR;
+  c.beginPath();
+  for (let gx = Math.floor(x0 / step) * step; gx <= x0 + cam.w; gx += step)
+    for (let gy = Math.floor(y0 / step) * step; gy <= y0 + visH; gy += step)
+      c.rect(gx - r, gy - r, 2 * r, 2 * r);
+  c.fill();
+}
+
+const DOT_COLOUR = 'rgba(27,35,48,0.14)';
+let cell: OffscreenCanvas | null = null;
+
+/**
+ * A tile with one dot at its centre, mapped onto `step` board units so dots sit on multiples of
+ * `step` (as in the path fallback). The tile is about one on-screen dot spacing in size, so it is
+ * drawn close to 1:1. Null where OffscreenCanvas or DOMMatrix is missing.
+ */
+function dotPattern(c: RenderContext, step: number, r: number, z: number): CanvasPattern | null {
+  if (typeof OffscreenCanvas !== 'function' || typeof DOMMatrix !== 'function') return null;
+  const size = Math.max(8, Math.min(512, Math.round(step * z)));
+  if (!cell) cell = new OffscreenCanvas(size, size);
+  else if (cell.width !== size) {
+    cell.width = size;
+    cell.height = size;
+  }
+  const g = cell.getContext('2d');
+  if (!g) return null;
+  const k = size / step; // cell px per board unit
+  const rp = r * k;
+  g.clearRect(0, 0, size, size);
+  g.fillStyle = DOT_COLOUR;
+  g.fillRect(size / 2 - rp, size / 2 - rp, 2 * rp, 2 * rp);
+  const pattern = c.createPattern(cell, 'repeat');
+  if (!pattern) return null;
+  pattern.setTransform(new DOMMatrix([1 / k, 0, 0, 1 / k, -step / 2, -step / 2]));
+  return pattern;
+}
+
+/** The wordmark (SPEC §10.4): bottom centre, about 8.5% of the frame width, as in the mockup. */
+function drawWordmark(
+  c: RenderContext,
+  project: RenderProject,
+  opacity: number,
+  W: number,
+  H: number,
+): void {
+  const r = project.settings.reveal;
+  const text = r.wordmarkText.trim();
+  if (!text || opacity <= 0) return;
+  let size = 0.085 * W;
+  const font = (s: number) => `${r.wordmarkWeight} ${s}px ${fontStack(r.wordmarkFont)}`;
+  c.save();
+  c.globalAlpha = opacity;
+  c.font = font(size);
+  if ('letterSpacing' in c) c.letterSpacing = `${-0.02 * size}px`;
+  const w = c.measureText(text).width;
+  if (w > 0.9 * W) {
+    size *= (0.9 * W) / w;
+    c.font = font(size);
+    if ('letterSpacing' in c) c.letterSpacing = `${-0.02 * size}px`;
+  }
+  c.fillStyle = r.wordmarkColour;
+  c.textAlign = 'center';
+  c.textBaseline = 'bottom';
+  c.fillText(text, W / 2, H - 0.03 * W);
+  c.restore();
+}

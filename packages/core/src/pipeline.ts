@@ -25,7 +25,8 @@ import { toTtsText } from './script/tts.ts';
 import type { Settings } from './settings.ts';
 import { chunkSubtitles } from './subtitles/chunk.ts';
 import { toAss, toSrt, toVtt } from './subtitles/formats.ts';
-import { type Aspect, getPreset, PRESETS, resolveStyle } from './subtitles/presets.ts';
+import { activeStyleId, cueOptions, resolveActiveStyle } from './subtitles/options.ts';
+import { type Aspect, getPreset, PRESETS, type ResolvedStyle } from './subtitles/presets.ts';
 import { alignBeats, type AlignResult, matchWarning } from './timing/align.ts';
 import { parseTimingFile, timingWords } from './timing/parse.ts';
 
@@ -134,27 +135,13 @@ export function runAlign(
   const result = alignBeats(beats, timingWords(file), { source });
   beats = result.beats;
   const aspect = opts.aspect ?? '16:9';
-  const style = getPreset(
-    opts.styleId ??
-      (aspect === '9:16' ? settings.subtitles.style9x16 : settings.subtitles.style16x9),
-  );
+  const style = getPreset(opts.styleId ?? activeStyleId(settings, aspect));
   if (!style)
     throw new PipelineError(
       `Unknown subtitle style "${opts.styleId}". Choose one of: ${PRESETS.map((p) => p.id).join(', ')}.`,
     );
-  const r = resolveStyle(
-    style,
-    aspect,
-    aspect === '9:16' ? settings.subtitles.maxChars9x16 : settings.subtitles.maxChars,
-  );
-  const cues = chunkSubtitles(beats, result.words, {
-    mode: style.mode,
-    maxChars: r.maxChars,
-    maxLines: style.maxLines,
-    minCue: settings.subtitles.minCue,
-    maxCue: settings.subtitles.maxCue,
-    wordsPerCue: style.wordsPerCue ?? settings.subtitles.wordsPerCue,
-  });
+  const r = resolveActiveStyle(settings, aspect, style.id) as ResolvedStyle;
+  const cues = chunkSubtitles(beats, result.words, cueOptions(r, settings));
   const actColour = new Map(
     beats.map((b) => [b.id, acts.find((a) => a.id === b.actId)?.colourHex ?? '#ffffff']),
   );

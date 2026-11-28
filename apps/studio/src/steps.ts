@@ -1,6 +1,11 @@
 /** The Studio's step sidebar (SPEC §5). `milestone` is when the step becomes functional. */
+import type { StepId } from './store.ts';
+
+/** Steps whose milestone is later than this show an "arrives in" chip. */
+export const CURRENT_MILESTONE = 'M4';
+
 export interface Step {
-  id: string;
+  id: StepId;
   title: string;
   summary: string;
   milestone: string;

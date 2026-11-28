@@ -12,6 +12,7 @@ export * from './text/normalise.ts';
 
 export * from './script/parse.ts';
 export * from './script/tts.ts';
+export * from './script/placeholder.ts';
 
 export * from './beats/ids.ts';
 export * from './beats/build.ts';
@@ -30,6 +31,7 @@ export * from './timing/align.ts';
 export * from './subtitles/presets.ts';
 export * from './subtitles/chunk.ts';
 export * from './subtitles/formats.ts';
+export * from './subtitles/options.ts';
 
 export * from './images/sha1.ts';
 export * from './images/metadata.ts';

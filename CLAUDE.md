@@ -57,9 +57,14 @@ packages/core/     @hindsight/core: pure TS, exports TS source.
                        timing budgets use bestOf() from test/helpers.ts
                      test/__golden__/: golden camera trajectory (JSON + SVG); update with `pnpm vitest run -u`
 packages/render/   @hindsight/render: renderFrame() on Canvas 2D / OffscreenCanvas. Exports TS source.
+                     src/: frame (renderFrame), tiles (placeholders, images, sealed), subtitles,
+                       director (renderDirector, hit testing), scene (per-Derived lookups), mips
 packages/cli/      hindsight-cli: bin "hindsight", bundled with esbuild (build.mjs) to dist/hindsight.js.
                      src/commands.ts holds the 5 commands; src/io.ts refuses to overwrite inputs
-apps/studio/       Vite + React Studio; e2e/ holds the Playwright specs
+apps/studio/       Vite + React Studio; e2e/ holds the Playwright specs (+ __screenshots__/ golden)
+                     src/: derive.ts (memoised pipeline, no DOM), store.ts (zustand), logo.ts (rasterise),
+                       live.ts + player.ts (canvas redraws and the clock), components/, steps/
+                     URL ?sample=ring-gap-bar&beats=101&seed=11&t=reveal&debug=1 loads the ring sample
 scripts/           gen-samples.ts (+ lib/: png, shapes, font, mini-script), check-licenses.ts
 samples/           shapes/, demo/ (script.md, timings, SRT, truth), images/ (3 naming variants), style-blocks/
 docs/              decisions.md, KICKOFF.md (later: pipeline.md, formats.md, user guide)
@@ -71,7 +76,8 @@ reference/         the two HTML references (never edited)
 
 - Unit tests sit next to the code (`*.test.ts`) and run with Vitest. Golden values use inline snapshots.
 - Sample-driven tests read from `samples/`. Ground truth for timing alignment is `samples/demo/truth.beats.json`, produced independently of `core`.
-- E2E tests run in `apps/studio/e2e/`, against the production build.
+- E2E tests run in `apps/studio/e2e/`, against the production build. The reveal golden (`e2e/__screenshots__/`) is one PNG for every platform; update it with `pnpm --filter @hindsight/studio exec playwright test --update-snapshots`.
+- The renderer is tested in Node with a recording mock context (`packages/render/src/index.test.ts`); real pixels are checked by the e2e golden.
 
 ## Repo
 

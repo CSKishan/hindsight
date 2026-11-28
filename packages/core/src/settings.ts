@@ -132,6 +132,31 @@ export const VisibilitySettings = z
   .object({ mode: z.enum(['all', 'appear', 'sealed']).default('all') })
   .prefault({});
 
+export const LookSettings = z
+  .object({
+    boardColour: z.string().default('#fafbfc'),
+    dotGrid: z.boolean().default(true),
+    /** Corner radius in board units at the mockup's tile scale (a 160 bu wide tile); scales with the tile. */
+    radius: num(5, 0, 40),
+    borderOpacity: num(0.15, 0, 1),
+    shadow: z.boolean().default(false),
+  })
+  .prefault({});
+
+export const ExportSettings = z
+  .object({
+    aspect: z.enum(['16:9', '9:16']).default('16:9'),
+    resolution: z.enum(['720p', '1080p', '1440p', '2160p']).default('1080p'),
+    fps: z.union([z.literal(24), z.literal(25), z.literal(30), z.literal(60)]).default(30),
+    /** Mbps. */
+    bitrate: num(8, 1, 80),
+    range: z
+      .union([z.literal('full'), z.object({ start: z.number().min(0), end: z.number().min(0) })])
+      .default('full'),
+    burnSubtitles: z.boolean().default(false),
+  })
+  .prefault({});
+
 export const SettingsSchema = z.object({
   beats: BeatsSettings,
   prompts: PromptSettings,
@@ -145,6 +170,8 @@ export const SettingsSchema = z.object({
   camera: CameraSettings,
   visibility: VisibilitySettings,
   reveal: RevealSettings,
+  look: LookSettings,
+  export: ExportSettings,
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;

@@ -475,3 +475,70 @@ ${frames}
     await expect(svg).toMatchFileSnapshot('__golden__/ring-101-seed11.camera.svg');
   });
 });
+
+describe('mid-video peek (SPEC §11 item 3)', () => {
+  const PEEK = parseSettings({ acts: { source: 'script' }, reveal: { peek: true } });
+
+  it('is off by default and changes nothing then', () => {
+    const { tl } = timeline('ring-gap-bar', [25, 25, 25, 26], SCRIPT);
+    expect(tl.peek).toBeNull();
+  });
+
+  it('sits inside one hold near peekAt, with the wash at 50% at its peak', () => {
+    const { tl } = timeline('ring-gap-bar', [25, 25, 25, 26], PEEK);
+    const pk = tl.peek!;
+    expect(pk.t1 - pk.t0).toBeCloseTo(3, 9);
+    const hold = tl.segments.find((s) => s.kind === 'hold' && s.beat === pk.beat)!;
+    expect(pk.t0).toBeGreaterThanOrEqual(hold.t0);
+    expect(pk.t1).toBeLessThanOrEqual(hold.t1);
+    expect(Math.abs((pk.t0 + pk.t1) / 2 - 0.5 * tl.pullStart)).toBeLessThan(4.5);
+    const mid = cameraAt(tl, (pk.t0 + pk.t1) / 2, PEEK);
+    expect(mid.wash).toBeCloseTo(0.5 * PEEK.reveal.washStrength, 6);
+    expect(mid.w).toBeGreaterThan(5 * tl.w0);
+    expect(mid.beat).toBe(pk.beat);
+    // Back on the tile afterwards.
+    const after = cameraAt(tl, pk.t1 + 0.01, PEEK);
+    expect(after.w).toBeLessThan(tl.w0);
+    expect(cameraAt(tl, pk.t0 - 0.01, PEEK).wash).toBe(0);
+  });
+
+  for (const [label, shape, sizes] of [
+    ['ring N=101', 'ring-gap-bar', [25, 25, 25, 26]],
+    ['H N=290', 'bold-h', [70, 80, 70, 70]],
+  ] as const) {
+    it(`keeps continuity on the ${label}`, () => {
+      const { tl } = timeline(shape, [...sizes], PEEK);
+      expect(tl.peek!.amount).toBeGreaterThan(0.5);
+      const r = continuity(tl, PEEK);
+      expect(r.maxStep).toBeLessThanOrEqual(0.2 + 1e-9);
+      expect(r.maxRatio).toBeLessThanOrEqual(0.05 + 1e-9);
+    });
+  }
+
+  it('shortens or skips the peek when no hold is long enough', () => {
+    const fast = parseSettings({
+      acts: { source: 'script' },
+      reveal: { peek: true },
+      timing: { fixedHold: 2.6 },
+    });
+    const { tl } = timeline('ring-gap-bar', [25, 25, 25, 26], fast);
+    expect(tl.peek!.t1 - tl.peek!.t0).toBeLessThan(3);
+    expect(tl.issues.some((i) => i.code === 'peekShort')).toBe(true);
+    const tooFast = parseSettings({
+      acts: { source: 'script' },
+      reveal: { peek: true },
+      timing: { fixedHold: 1.5 },
+    });
+    const r = timeline('ring-gap-bar', [25, 25, 25, 26], tooFast);
+    expect(r.tl.peek).toBeNull();
+    expect(r.tl.issues.some((i) => i.code === 'peekSkipped')).toBe(true);
+  });
+
+  it('reports reveal progress separately from the wash', () => {
+    const s = parseSettings({ acts: { source: 'script' }, reveal: { washStrength: 0 } });
+    const { tl } = timeline('ring-gap-bar', [25, 25, 25, 26], s);
+    const end = cameraAt(tl, tl.pullEnd + 0.5, s);
+    expect(end.reveal).toBe(1);
+    expect(end.wash).toBe(0);
+  });
+});

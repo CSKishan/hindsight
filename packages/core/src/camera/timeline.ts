@@ -39,8 +39,21 @@ export interface Segment {
 export interface TimelineIssue {
   beatIndex: number;
   beatId: string;
-  code: 'shortHold' | 'fastMove' | 'notVisited';
+  code: 'shortHold' | 'fastMove' | 'notVisited' | 'peekShort' | 'peekSkipped';
   message: string;
+}
+
+/**
+ * The optional mid-video peek (SPEC §11 item 3): a short pull-back inside one hold, with the wash
+ * at 50%. The camera widens towards the final frame by `amount` (0–1, in log width) and comes
+ * back; `amount` is as large as continuity (§10.5) allows.
+ */
+export interface Peek {
+  t0: number;
+  t1: number;
+  /** Path position of the beat held during the peek. */
+  beat: number;
+  amount: number;
 }
 
 export interface Timeline {
@@ -58,6 +71,7 @@ export interface Timeline {
   aspect: Aspect;
   anchored: boolean;
   pitchX: number;
+  peek: Peek | null;
   issues: TimelineIssue[];
 }
 
@@ -74,6 +88,9 @@ const FPS = 60;
 const MAX_CENTRE_STEP = 0.2; // × pitchX per frame
 const MAX_LOG_W_STEP = Math.log(1.05); // per frame
 const SAFETY = 1.02;
+/** Length of the mid-video peek, and the shortest hold that may still carry a shortened one. */
+export const PEEK_SECONDS = 3;
+const PEEK_MIN_SECONDS = 1.5;
 
 /** Beats with times: as given when every beat is timed, otherwise laid out from estimates or fixed holds. */
 export function withTimes(
@@ -279,6 +296,10 @@ export function buildTimeline(input: TimelineInput): Timeline {
   const tileArrival = new Map<number, number>();
   path.order.forEach((id, k) => tileArrival.set(id, Math.min(arrivals[k] as number, pullStart)));
 
+  const peek = settings.reveal.peek
+    ? planPeek(segments, pullStart, final, layout.pitchX, settings, beats, issues)
+    : null;
+
   return {
     segments,
     arrivals,
@@ -291,8 +312,95 @@ export function buildTimeline(input: TimelineInput): Timeline {
     aspect,
     anchored,
     pitchX: layout.pitchX,
+    peek,
     issues,
   };
+}
+
+/** The camera during a peek: `b` of the way (in log width) from the base camera to the final frame. */
+function peekCam(base: Cam, final: Cam, b: number): Cam {
+  if (b <= 0) return base;
+  const w = Math.exp(lerp(Math.log(base.w), Math.log(final.w), b));
+  // The centre follows the widening, so the held tile stays in view on the way out.
+  const c = final.w > base.w ? (w - base.w) / (final.w - base.w) : b;
+  return { x: lerp(base.x, final.x, c), y: lerp(base.y, final.y, c), w };
+}
+
+/** sin²(πu): 0 at both ends with zero slope, 1 in the middle. */
+const peekProfile = (u: number) => Math.sin(Math.PI * clamp(u, 0, 1)) ** 2;
+
+function planPeek(
+  segments: Segment[],
+  pullStart: number,
+  final: Cam,
+  pitchX: number,
+  settings: Settings,
+  beats: Beat[],
+  issues: TimelineIssue[],
+): Peek | null {
+  const holds = segments.filter((s) => s.kind === 'hold' && s.t1 > s.t0);
+  if (!holds.length) return null;
+  const target = settings.reveal.peekAt * pullStart;
+  const dist = (s: Segment) => Math.abs((s.t0 + s.t1) / 2 - target);
+  // Only holds near peekAt (within 15% of the video) qualify, so the peek stays mid-video.
+  const nearest = holds.reduce((a, b) => (dist(b) < dist(a) ? b : a));
+  const near = holds.filter((s) => s === nearest || dist(s) <= 0.15 * pullStart);
+  const long = near.filter((s) => s.t1 - s.t0 >= PEEK_SECONDS);
+  let hold: Segment;
+  let len = PEEK_SECONDS;
+  if (long.length) {
+    hold = long.reduce((a, b) => (dist(b) < dist(a) ? b : a));
+  } else {
+    hold = near.reduce((a, b) => (b.t1 - b.t0 > a.t1 - a.t0 ? b : a));
+    len = hold.t1 - hold.t0;
+    const beat = beats[hold.beat] as Beat;
+    if (len < PEEK_MIN_SECONDS) {
+      issues.push({
+        beatIndex: hold.beat,
+        beatId: beat.id,
+        code: 'peekSkipped',
+        message: 'No hold is long enough for the mid-video peek, so it is skipped.',
+      });
+      return null;
+    }
+    issues.push({
+      beatIndex: hold.beat,
+      beatId: beat.id,
+      code: 'peekShort',
+      message: `No hold lasts ${PEEK_SECONDS} s, so the peek is shortened to ${len.toFixed(1)} s on beat ${beat.number}.`,
+    });
+  }
+  const mid = (hold.t0 + hold.t1) / 2;
+  const t0 = mid - len / 2;
+  const t1 = mid + len / 2;
+  const baseAt = (t: number): Cam => {
+    const u = (t - hold.t0) / (hold.t1 - hold.t0);
+    return { x: hold.from.x, y: hold.from.y, w: lerp(hold.from.w, hold.to.w, u) };
+  };
+  // Largest amount whose every 60 fps frame stays within the continuity limits.
+  const frames = Math.ceil(len * FPS);
+  const ok = (amount: number) => {
+    let prev = peekCam(baseAt(t0), final, 0);
+    for (let f = 1; f <= frames; f++) {
+      const t = Math.min(t1, t0 + f / FPS);
+      const cur = peekCam(baseAt(t), final, amount * peekProfile((t - t0) / len));
+      if (Math.hypot(cur.x - prev.x, cur.y - prev.y) > (MAX_CENTRE_STEP * pitchX) / SAFETY)
+        return false;
+      if (Math.abs(Math.log(cur.w / prev.w)) > MAX_LOG_W_STEP / SAFETY) return false;
+      prev = cur;
+    }
+    return true;
+  };
+  let lo = 0;
+  let hi = 1;
+  if (ok(1)) lo = 1;
+  else
+    for (let i = 0; i < 24; i++) {
+      const m = (lo + hi) / 2;
+      if (ok(m)) lo = m;
+      else hi = m;
+    }
+  return { t0, t1, beat: hold.beat, amount: lo };
 }
 
 export interface CameraState extends Cam {
@@ -302,7 +410,9 @@ export interface CameraState extends Cam {
   u: number;
   /** The beat on screen (path position). */
   beat: number;
-  /** Reveal wash, 0–washStrength. */
+  /** Reveal progress, 0–1 (the wash before `washStrength` is applied). Placeholder text fades with it. */
+  reveal: number;
+  /** Wash, 0–washStrength (50% of it at the peak of a mid-video peek). */
   wash: number;
   /** Wordmark opacity, 0–1. */
   wordmark: number;
@@ -358,16 +468,23 @@ export function cameraAt(tl: Timeline, t: number, settings: Settings): CameraSta
     beat = s.beat - 1;
 
   const ws = settings.reveal.washStrength;
-  let wash = 0;
-  if (time >= tl.pullEnd) wash = ws;
+  let reveal = 0;
+  if (time >= tl.pullEnd) reveal = 1;
   else if (time > tl.pullStart)
-    wash =
-      smoothstep(clamp(((time - tl.pullStart) / (tl.pullEnd - tl.pullStart) - 0.4) / 0.5, 0, 1)) *
-      ws;
+    reveal = smoothstep(
+      clamp(((time - tl.pullStart) / (tl.pullEnd - tl.pullStart) - 0.4) / 0.5, 0, 1),
+    );
+  let wash = reveal * ws;
+  const pk = tl.peek;
+  if (pk && time > pk.t0 && time < pk.t1) {
+    const p = peekProfile((time - pk.t0) / (pk.t1 - pk.t0));
+    ({ x, y, w } = peekCam({ x, y, w }, tl.final, pk.amount * p));
+    wash = 0.5 * ws * p;
+  }
   const wordmark = clamp((time - (tl.pullEnd - 0.4)) / 1.2, 0, 1);
   const subtitles = tl.anchored ? 1 : 1 - clamp((time - tl.pullStart) / 0.3, 0, 1);
 
-  return { x, y, w, kind: s.kind, segment: i, u, beat, wash, wordmark, subtitles };
+  return { x, y, w, kind: s.kind, segment: i, u, beat, reveal, wash, wordmark, subtitles };
 }
 
 /** Visibility of a not-yet-reached tile (SPEC §11): alpha and whether it's a sealed card. */
