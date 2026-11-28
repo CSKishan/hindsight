@@ -125,6 +125,9 @@ export const BUNDLED_FONTS: Array<{ family: string; weights: number[] }> = [
   { family: 'IBM Plex Mono', weights: [400, 500, 600] },
 ];
 
+/** User font files by family, so the export worker can load them too. */
+export const userFontData = new Map<string, ArrayBuffer>();
+
 /** Registers a user font file (TTF, OTF, WOFF2). The family name comes from the file name. */
 export async function addUserFont(file: File): Promise<string> {
   if (!/\.(ttf|otf|woff2?)$/i.test(file.name)) throw new Error('Use a TTF, OTF or WOFF2 file.');
@@ -132,7 +135,9 @@ export async function addUserFont(file: File): Promise<string> {
     .replace(/\.[^.]+$/, '')
     .replace(/[_-]+/g, ' ')
     .trim();
-  const face = new FontFace(family, await file.arrayBuffer());
+  const data = await file.arrayBuffer();
+  userFontData.set(family, data.slice(0));
+  const face = new FontFace(family, data);
   await face.load();
   document.fonts.add(face);
   const cur = st();

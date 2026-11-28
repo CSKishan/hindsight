@@ -66,6 +66,8 @@ apps/studio/       Vite + React Studio; e2e/ holds the Playwright specs (+ __scr
                        *-actions.ts (beats, images, timing), styles.ts (subtitle styles, fonts),
                        assets.ts + image-worker.ts (hash, metadata, mips off the main thread),
                        logo.ts (rasterise), live.ts + player.ts (clock, audio, redraws), components/, steps/
+                       export/: run.ts (codec, job, progress, cancel), worker.ts (renderFrame → Mediabunny),
+                         fonts.ts (font files for the worker), slotmap.ts, inspect.ts (e2e: decode and compare)
                      URL ?sample=ring-gap-bar&beats=101&seed=11&t=reveal&debug=1 loads the ring sample;
                        ?sample=quadrants&beats=demo&timing=words&style=karaoke&aspect=9:16 the demo
 scripts/           gen-samples.ts (+ lib/: png, shapes, font, mini-script), check-licenses.ts

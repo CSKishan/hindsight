@@ -20,6 +20,8 @@ export interface DirectorOptions {
   dragOver?: number | null;
   /** Draw beat numbers on every tile (slot map). */
   numbers?: boolean;
+  /** Draw the camera rectangle (off for the slot map). */
+  camera?: boolean;
 }
 
 export interface DirectorTransform {
@@ -186,24 +188,27 @@ export function renderDirector(
     ctx.stroke();
     ctx.setLineDash([]);
   };
-  if (rv < 0.5) outline(pos(cur) as Tile, '#151a22', 2.4);
+  if (rv < 0.5 && o.camera !== false) outline(pos(cur) as Tile, '#151a22', 2.4);
   const hover = o.hoverTile != null ? scene.byTileId.get(o.hoverTile) : undefined;
   if (hover && o.dragFrom == null) outline(hover.tile, '#3b7de0', 2, [4, 3]);
   const over = o.dragOver != null ? scene.byTileId.get(o.dragOver) : undefined;
   if (over && o.dragOver !== o.dragFrom) outline(over.tile, '#3b7de0', 3);
 
   // Camera rectangle.
-  const aspect = tl.aspect === '9:16' ? 9 / 16 : 16 / 9;
-  const ch = cam.w / aspect;
-  ctx.fillStyle = 'rgba(255,255,255,.14)';
-  ctx.fillRect(cam.x - cam.w / 2, cam.y - ch / 2, cam.w, ch);
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 6 * pr * px;
-  ctx.strokeRect(cam.x - cam.w / 2, cam.y - ch / 2, cam.w, ch);
-  ctx.strokeStyle = '#151a22';
-  ctx.lineWidth = 2.6 * pr * px;
-  ctx.strokeRect(cam.x - cam.w / 2, cam.y - ch / 2, cam.w, ch);
+  if (o.camera !== false) drawCamera();
   ctx.restore();
+  function drawCamera() {
+    const aspect = tl.aspect === '9:16' ? 9 / 16 : 16 / 9;
+    const ch = cam.w / aspect;
+    ctx.fillStyle = 'rgba(255,255,255,.14)';
+    ctx.fillRect(cam.x - cam.w / 2, cam.y - ch / 2, cam.w, ch);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 6 * pr * px;
+    ctx.strokeRect(cam.x - cam.w / 2, cam.y - ch / 2, cam.w, ch);
+    ctx.strokeStyle = '#151a22';
+    ctx.lineWidth = 2.6 * pr * px;
+    ctx.strokeRect(cam.x - cam.w / 2, cam.y - ch / 2, cam.w, ch);
+  }
 
   // Screen-space marks: beat numbers, pin locks and act badges.
   const toScreen = (x: number, y: number) => ({
@@ -235,7 +240,10 @@ export function renderDirector(
   ctx.font = `700 ${11 * pr}px ${fontStack('IBM Plex Mono', 'monospace')}`;
   scene.actStarts.forEach((k, i) => {
     const tile = pos(k);
-    const p = toScreen(tile.x, tile.y);
+    // With beat numbers on (slot map) the badge sits in the tile's corner, clear of the number.
+    const corner = o.numbers ? 11 * pr : 0;
+    const c = toScreen(tile.x - tile.w / 2, tile.y - tile.h / 2);
+    const p = o.numbers ? { x: c.x + corner, y: c.y + corner } : toScreen(tile.x, tile.y);
     ctx.fillStyle = '#151a22';
     ctx.beginPath();
     ctx.arc(p.x, p.y, 9 * pr, 0, Math.PI * 2);

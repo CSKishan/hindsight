@@ -32,6 +32,7 @@ import {
   pickMip,
   renderDirector,
   renderFrame,
+  visibleTiles,
   type RenderContext,
   type RenderProject,
   truncate,
@@ -400,6 +401,35 @@ describe('render', () => {
       ]);
       expect(parseShadows('0 2px 4px #000', 50, 2)[0]).toMatchObject({ y: 4, blur: 8 });
     });
+  });
+
+  it('lists the tiles in view with their on-screen width, as renderFrame culls them', () => {
+    const { derived, project } = fixture();
+    for (const t of [1, 20, derived.timeline.pullStart + 4, derived.timeline.duration]) {
+      const info = renderFrame(mockContext().ctx, project, derived, {}, t, target);
+      const vis = visibleTiles(project, derived, t, target);
+      expect(vis).toHaveLength(info.drawn);
+      const w = (derived.layout.tiles[0]!.w * 1920) / info.camera.w;
+      for (const v of vis) expect(v.screenWidth).toBeCloseTo(w, 9);
+    }
+  });
+
+  it('draws the slot map with numbers and no camera frame', () => {
+    const { derived, project } = fixture();
+    const m = mockContext();
+    renderDirector(m.ctx, project, derived, derived.timeline.pullStart, {
+      width: 4096,
+      height: 2048,
+      numbers: true,
+      camera: false,
+    });
+    expect(m.calls.filter((c) => c.op === 'strokeRect')).toHaveLength(0);
+    const numbers = m.texts().filter((x) => /^\d+$/.test(x));
+    // 24 beat numbers plus the act badges 1 and 2.
+    expect(numbers).toHaveLength(26);
+    const withCamera = mockContext();
+    renderDirector(withCamera.ctx, project, derived, 10, { width: 600, height: 600 });
+    expect(withCamera.calls.filter((c) => c.op === 'strokeRect')).toHaveLength(2);
   });
 
   it('is deterministic', () => {

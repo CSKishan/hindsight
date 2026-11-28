@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -17,7 +18,7 @@ const FONT_PACKAGES = [
   '@fontsource/ibm-plex-mono',
 ];
 
-/** Ships the OFL text of every bundled font as fonts/LICENSES.txt (SPEC §20). */
+/** Ships the licences of bundled fonts (fonts/LICENSES.txt) and Mediabunny (licenses/mediabunny.txt). */
 function fontLicences(): Plugin {
   const require = createRequire(import.meta.url);
   return {
@@ -26,6 +27,20 @@ function fontLicences(): Plugin {
       const parts = FONT_PACKAGES.map((pkg) => {
         const dir = dirname(require.resolve(`${pkg}/package.json`));
         return `${pkg}\n${'='.repeat(pkg.length)}\n\n${readFileSync(join(dir, 'LICENSE'), 'utf8').trim()}\n`;
+      });
+      // mediabunny's exports map hides package.json, so read its folder directly.
+      const mb = fileURLToPath(new URL('./node_modules/mediabunny/', import.meta.url));
+      const version = (
+        JSON.parse(readFileSync(join(mb, 'package.json'), 'utf8')) as { version: string }
+      ).version;
+      this.emitFile({
+        type: 'asset',
+        fileName: 'licenses/mediabunny.txt',
+        source: `Mediabunny ${version} muxes exported video in Hindsight Studio. It is used unmodified under the
+Mozilla Public License 2.0. Source code: https://github.com/Vanilagy/mediabunny
+
+${readFileSync(join(mb, 'LICENSE'), 'utf8').trim()}
+`,
       });
       this.emitFile({
         type: 'asset',

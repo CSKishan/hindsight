@@ -3,7 +3,7 @@
  *
  * - Everything that ships (production deps of every workspace package) must be allow-listed,
  *   with no exceptions.
- * - Fonts are the one shipped exception: OFL-1.1, for @fontsource/* packages only.
+ * - Shipped exceptions: OFL-1.1 for @fontsource/* fonts, and MPL-2.0 for mediabunny only.
  * - Build-time-only transitive tooling may use the named exceptions below, which were approved
  *   on 2026-11-28 (see docs/decisions.md). Any other licence fails the check.
  */
@@ -30,6 +30,13 @@ const DEV_EXCEPTIONS: Record<string, string> = {
  */
 const isFont = (e: Entry) => e.name.startsWith('@fontsource/') && e.license === 'OFL-1.1';
 
+/**
+ * Shipped packages approved by name (owner, 2026-11-28). Mediabunny (MPL-2.0) muxes the exported
+ * video; it ships unmodified, with its licence and source link (apps/studio/vite.config.ts).
+ */
+const SHIPPED_EXCEPTIONS: Record<string, string> = { mediabunny: 'MPL-2.0' };
+const isApproved = (e: Entry) => isFont(e) || SHIPPED_EXCEPTIONS[e.name] === e.license;
+
 interface Entry {
   name: string;
   versions: string[];
@@ -55,13 +62,13 @@ function isAllowed(license: string): boolean {
 const problems: string[] = [];
 
 for (const e of list(['-r', '--prod'])) {
-  if (!isAllowed(e.license) && !isFont(e))
+  if (!isAllowed(e.license) && !isApproved(e))
     problems.push(`shipped dependency ${e.name}@${e.versions.join(',')}: ${e.license}`);
 }
 
 const all = list(['-r']);
 for (const e of all) {
-  if (isAllowed(e.license) || isFont(e)) continue;
+  if (isAllowed(e.license) || isApproved(e)) continue;
   if (DEV_EXCEPTIONS[e.name] === e.license) continue;
   problems.push(
     `dev dependency ${e.name}@${e.versions.join(',')}: ${e.license} (not allow-listed)`,

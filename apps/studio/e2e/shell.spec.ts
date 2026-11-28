@@ -27,7 +27,7 @@ test('Studio shell loads with all nine steps and no console errors', async ({ pa
 
   await steps.filter({ hasText: 'Export' }).click();
   await expect(page.getByRole('heading', { name: 'Export', level: 2 })).toBeVisible();
-  await expect(page.getByText('arrives in M6')).toBeVisible();
+  await expect(page.getByText('Load beats (step 1) and a logo (step 3) first.')).toBeVisible();
 
   await expect(page.getByRole('region', { name: 'Viewer' })).toBeVisible();
   await expect(page.getByRole('region', { name: "Director's view" })).toBeVisible();

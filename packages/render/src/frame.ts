@@ -110,6 +110,31 @@ export function renderFrame(
   return { camera: cam, drawn, cue };
 }
 
+/**
+ * Tiles in view at t, with their on-screen width in device pixels (same culling as renderFrame).
+ * The export uses it to decode full-size images only for tiles that are shown large.
+ */
+export function visibleTiles(
+  project: RenderProject,
+  derived: Derived,
+  t: number,
+  target: Pick<RenderTarget, 'width' | 'height'>,
+): Array<{ beatId: string; screenWidth: number }> {
+  const scene = sceneFor(project, derived);
+  const cam = cameraAt(derived.timeline, t, project.settings);
+  const z = target.width / cam.w;
+  const visH = (cam.w * target.height) / target.width;
+  const tw = scene.tileW;
+  const out: Array<{ beatId: string; screenWidth: number }> = [];
+  for (const st of scene.tiles) {
+    const { tile } = st;
+    if (Math.abs(tile.x - cam.x) > cam.w / 2 + tw || Math.abs(tile.y - cam.y) > visH / 2 + tw)
+      continue;
+    out.push({ beatId: st.beat.id, screenWidth: tile.w * z });
+  }
+  return out;
+}
+
 const NO_STYLES: readonly SubtitleStyle[] = [];
 const styleCache = new WeakMap<object, WeakMap<object, Map<string, ResolvedStyle | null>>>();
 

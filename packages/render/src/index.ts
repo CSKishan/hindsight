@@ -11,7 +11,7 @@ export type {
   RenderProject,
   RenderTarget,
 } from './types.ts';
-export { renderFrame, type FrameInfo } from './frame.ts';
+export { renderFrame, visibleTiles, type FrameInfo } from './frame.ts';
 export {
   renderDirector,
   directorTransform,

@@ -23,6 +23,7 @@
     "@hindsight/core": "workspace:*",
     "@hindsight/render": "workspace:*",
     "fflate": "^0.8.3",
+    "mediabunny": "^1.66.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"

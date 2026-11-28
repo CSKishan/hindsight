@@ -2,7 +2,7 @@
 import type { StepId } from './store.ts';
 
 /** Steps whose milestone is later than this show an "arrives in" chip. */
-export const CURRENT_MILESTONE = 'M5';
+export const CURRENT_MILESTONE = 'M6';
 
 export interface Step {
   id: StepId;

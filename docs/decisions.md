@@ -394,3 +394,45 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 - **Prompts step:** It has a button for the sample style block, plus a per-beat scene and override editor next to the live preview. Composed prompts update as you type.
 - **Voiceover step:** Clicking an unmatched passage jumps to its beat. Timing-file fixes (SRT clean-up) show in a dismissible notice.
 - **Bundle:** About 580 kB (180 kB gzipped) in one chunk, plus the image worker. The warning limit is raised rather than splitting a single offline page.
+
+## M6: Export
+
+### 2026-11-28: Mediabunny muxes the video (MPL-2.0, approved)
+
+- **Decision:** Mediabunny 1.66 (MPL-2.0) muxes the export: H.264 in MP4, or VP9 in WebM. The licence check allows MPL-2.0 for `mediabunny` only, as a shipped exception. The Studio build ships its licence and a source link as `licenses/mediabunny.txt`. It is used unmodified. **Approved by the owner on 2026-11-28.**
+- **Reason:** SPEC §6 asks for a small MIT-licensed MP4 muxer whose licence and maintenance are confirmed at build time. The MIT options (mp4-muxer, webm-muxer) are deprecated in favour of Mediabunny, which is maintained.
+- **Alternatives:** Writing our own MP4 and WebM muxers (about 400 lines), or the deprecated MIT packages.
+
+### 2026-11-28: The export pipeline
+
+- **Worker:** The export runs in a Web Worker with an OffscreenCanvas (SPEC §14). It gets the derived data (structured clone), copies of the preview mips (transferred ImageBitmaps), the original image files and the font files.
+- **Frames:** For each frame: `renderFrame` at `quality: 'final'`, then `CanvasSource.add`, which waits on encoder and writer backpressure. There's a key frame every 2 s, and the bitrate is passed as `new Quality(bits per second)`.
+- **Frame times:** Frame i shows t = start + i/fps, and the frame count is round(seconds × fps).
+- **Full-size images:** Decoded only for tiles shown larger than their biggest mip would cover, at most 24 at a time, least recently used first (SPEC §14: about 24). `visibleTiles` (render) uses the same culling as `renderFrame`.
+- **Fonts in the worker:** A worker's canvas can't see the page's `@font-face` rules, so the worker loads the same bundled woff2 files (Latin, weights 400–900) and any user fonts the active style uses.
+- **Codec:** H.264 when `canEncodeVideo('avc')` passes at the chosen size and bitrate; otherwise VP9 in WebM; otherwise a message to use Chrome or Edge. The Export step shows which one will be used. Playwright's Chromium on Windows encodes H.264 up to 4K. CI on Linux may only have VP9, and the e2e tests accept either.
+- **Disk or memory:** With `showSaveFilePicker`, the default is to stream into the chosen file as it renders (MP4 with the index at the end). Otherwise the file is built in memory (MP4 fast start) and downloaded. A warning shows above 1.5 GB in memory: "Export a range instead".
+- **Cancel:** It cancels the output, aborts the writable, removes the partial file where the browser allows it (Chromium), closes every bitmap and terminates the worker. If the worker doesn't answer within 5 s, it's terminated anyway.
+- **Aspect:** The export uses the preview's aspect (`export.aspect`), so what you preview is what you export.
+- **Range:** The range is chosen in seconds, starting from the playhead (5 s long by default) and clamped to the video. Sizes: 720p is 1280×720 in 16:9 and 720×1280 in 9:16; likewise up to 2160p.
+
+### 2026-11-28: Checking exported frames
+
+- **Decision:** The e2e test reads the exported file back with Mediabunny (`Input` with `CanvasSink`) and compares frames with `renderFrame` at the same t and size, with subtitles on, by PSNR.
+- **Frame lookup:** Each frame is read at the middle of its interval, (k + 0.5)/fps. Asking for exactly k/fps sometimes returned the previous frame, because container timestamps are rounded.
+- **Measured:** 16 frames of a 5 s 720p export scored 40–43 dB. As a control, the same frames compared one second off scored 13–23 dB. The test requires more than 36 dB, and the control at least 5 dB less.
+- **Disk path:** It is tested by swapping `showSaveFilePicker` for a file in the origin-private file system. That checks the streamed file and that cancel removes it.
+
+### 2026-11-28: Export speed
+
+- **Measured:** In the Studio (Chromium, Windows, hardware encoder), with the demo script and placeholder tiles: 720p30 at about 7× real time, and 1080p30 at 8.3× real time (10 s in 1.2 s). The budget is 1× (SPEC §16).
+
+### 2026-11-28: Slot map PNG
+
+- **Decision:** The director's view at 4096 px on the long side, at the pull-back start, so every tile counts as visited and the whole path is drawn. Every tile shows its beat number, and there's no camera frame. In this mode, act badges sit in the tile's top-left corner so they don't cover the number.
+
+### 2026-11-28: Export step
+
+- **Layout:** Video settings (aspect, resolution, frame rate, bitrate), the range and subtitle burn-in, and output (frames, length, codec, estimated size, disk or memory, progress with time left, Cancel).
+- **Secondary exports:** The beat sheet, slot map, SRT, VTT, ASS, `prompts.jsonl`, `mapping.csv` and the renamed images. The project file comes with saving in M7.
+- **Audio sync test:** Its sampling bound was loosened to 0.1 s of real time. That bound includes the test's own reading latency, which reached 55 ms while export tests ran in parallel. The one-frame check is the in-app one: every frame's time came from the audio clock, and the clock moved by 0 during a draw.

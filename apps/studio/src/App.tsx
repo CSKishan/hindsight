@@ -13,6 +13,8 @@ import { actStep, beatStep, revealTime } from './jumps.ts';
 import { live, setLive } from './live.ts';
 import { audioElement, jumpTo, startPlayer, syncStats, togglePlay } from './player.ts';
 import { CameraStep } from './steps/CameraStep.tsx';
+import { ExportStep } from './steps/ExportStep.tsx';
+import { exportWorkers, useExport } from './export/run.ts';
 import { ImagesStep } from './steps/ImagesStep.tsx';
 import { LayoutStep } from './steps/LayoutStep.tsx';
 import { LogoStep } from './steps/LogoStep.tsx';
@@ -204,6 +206,26 @@ function useBoot(result: DeriveResult) {
         },
         audio: () => audioElement(),
         t: () => useStudio.getState().t,
+        exportStatus: () => useExport.getState().status,
+        exportWorkers: () => exportWorkers(),
+        /** Reads the last in-memory export back and compares frames with renderFrame. */
+        inspectExport: async (opts: {
+          start: number;
+          fps: number;
+          frames: number[];
+          subtitles: boolean;
+          /** Read a file streamed into the origin-private file system instead (e2e). */
+          opfs?: string;
+        }) => {
+          const blob = opts.opfs
+            ? await (
+                await (await navigator.storage.getDirectory()).getFileHandle(opts.opfs)
+              ).getFile()
+            : useExport.getState().lastBlob;
+          if (!blob) return null;
+          const { inspectExport } = await import('./export/inspect.ts');
+          return { size: blob.size, type: blob.type, ...(await inspectExport(blob, opts)) };
+        },
       };
     }
   }, []);
@@ -351,6 +373,8 @@ function StepPanel({ id, summary, result }: { id: StepId; summary: string; resul
       return <SubtitlesStep result={result} />;
     case 'camera':
       return <CameraStep />;
+    case 'export':
+      return <ExportStep result={result} />;
     default:
       return <p className="dim">{summary}</p>;
   }
