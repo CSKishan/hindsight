@@ -1,11 +1,12 @@
 import {
   beatSeed,
+  checkScenes,
   DEFAULT_TEMPLATE,
   effectiveStyle,
   filenamePrefix,
   IMAGE_STYLES,
 } from '@hindsight/core';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { loadBeatSheetText, setBeatField } from '../beats-actions.ts';
 import type { DeriveResult } from '../derive.ts';
 import { download } from '../files.ts';
@@ -295,6 +296,46 @@ export function PromptsStep({ result }: { result: DeriveResult }) {
           {message.text}
         </p>
       )}
+      <SceneCheckPanel onPick={setBeatId} />
     </div>
+  );
+}
+
+/** The scene check: every beat should have a detailed, style-neutral scene before generating. */
+function SceneCheckPanel({ onPick }: { onPick: (beatId: string) => void }) {
+  const beats = useStudio((s) => s.beats);
+  const check = useMemo(() => checkScenes(beats), [beats]);
+  const ready = check.beats - new Set(check.issues.map((i) => i.beatId)).size;
+  return (
+    <details className="scene-check" open={check.errors > 0 || undefined}>
+      <summary>
+        <b>Scene check:</b>{' '}
+        <span data-testid="scene-check">
+          {check.ok
+            ? `all ${check.beats} scenes are ready (about ${check.meanWords} words each).`
+            : `${ready} of ${check.beats} ready · ${check.errors} to fix · ${check.warnings} to look at`}
+        </span>
+      </summary>
+      <p className="dim small">
+        A scene should be 35–90 words: subject and action, setting and period details, composition
+        and light, and no style words, negatives, readable text or people’s names. The{' '}
+        <a href="#help/writing/scenes-what-each-image-shows">writing guide</a> has the rules.
+      </p>
+      {check.issues.length > 0 && (
+        <ul className="warnings" aria-label="Scene problems">
+          {check.issues.slice(0, 60).map((i) => (
+            <li key={`${i.beatId}-${i.code}`} className={i.severity === 'error' ? 'warn-text' : ''}>
+              <button type="button" className="link" onClick={() => onPick(i.beatId)}>
+                Beat {i.number}
+              </button>
+              : {i.message}
+            </li>
+          ))}
+          {check.issues.length > 60 && (
+            <li className="dim">…and {check.issues.length - 60} more.</li>
+          )}
+        </ul>
+      )}
+    </details>
   );
 }

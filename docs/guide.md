@@ -59,7 +59,8 @@ Hover over a setting to see what it does. **Help** (in the sidebar and the heade
 4. Pick a beat under **Preview beat**, write its **scene** (what the image shows), and watch the composed prompt update. Scenes say _what_ is in the picture, never _how_ it's drawn, so switching the style redraws the whole video; the [writing guide](writing.md#scenes-what-each-image-shows) has the rules. A beat without a scene uses its spoken text, and gets flagged.
 5. Use **Prompt override** to replace the template for a single beat.
 6. Already have scenes in `beats.csv`? **Import beats.csv with scenes**: rows are matched by beat id, else by number.
-7. Export **prompts.jsonl** (for batch generation: per beat a `filename_prefix` such as `beat_037`, a fixed `seed`, and the image size), **prompts.md** (a readable brief to review before generating) or **prompts.txt**. **New seeds** gives every beat a fresh seed for a new batch from the same prompts.
+7. Open **Scene check** at the bottom: it lists beats whose scene is missing or thin (under 35 words), or that use style words, negatives, readable text, names or near-copies. Click a beat to open it.
+8. Export **prompts.jsonl** (for batch generation: per beat a `filename_prefix` such as `beat_037`, a fixed `seed`, and the image size), **prompts.md** (a readable brief to review before generating) or **prompts.txt**. **New seeds** gives every beat a fresh seed for a new batch from the same prompts.
 
 ## Step 3: Logo
 

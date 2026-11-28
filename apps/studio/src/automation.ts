@@ -8,6 +8,7 @@ import {
   applyCameraPreset,
   type CameraPresetId,
   cameraPresetOf,
+  checkScenes,
   durationBand,
   beatSeconds,
   findStyle,
@@ -119,6 +120,10 @@ function summary() {
       ? `${s.styleBlock.slice(0, 80)}${s.styleBlock.length > 80 ? '…' : ''}`
       : null,
     beatsWithoutScene: r?.prompts.filter((p) => p.warning).length ?? 0,
+    sceneCheck: (() => {
+      const c = checkScenes(s.beats);
+      return { ok: c.ok, errors: c.errors, warnings: c.warnings, meanWords: c.meanWords };
+    })(),
     logo: s.logo
       ? {
           name: s.logo.name,
@@ -392,6 +397,7 @@ export const api = {
     return summary();
   },
   setTemplate: (template: string) => st().setSettings({ prompts: { template } }),
+  sceneCheck: (minWords?: number) => checkScenes(st().beats, minWords ? { minWords } : {}),
   imageStyles: () => [
     {
       id: 'custom',

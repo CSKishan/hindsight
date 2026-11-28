@@ -70,7 +70,7 @@ In Claude Desktop you can also start from a prompt (the + menu → hindsight):
 A typical session:
 
 1. `apply_profile` (your channel's look), `new_project`, then **write the script**: Claude follows `hindsight://docs/writing`, runs `check_script` until it's clean, and `load_script`s it.
-2. `set_image_style` (one of 10 built-in styles, or your own with `set_style_block`), then a scene for every beat with `edit_beats`.
+2. `set_image_style` (one of 10 built-in styles, or your own with `set_style_block`), then a scene for every beat with `edit_beats`, one act at a time; `check_scenes` until every scene passes.
 3. `export_files`: `prompts.jsonl` for ComfyUI (prompt, file name, seed and size per beat), `prompts.md` to review, `tts.txt` for the voice.
 4. You generate the voice and the images; [the pipeline guide](pipeline.md#4-generate-the-images) has a ComfyUI script.
 5. `set_logo`, `add_images` (images named `beat_037…` place themselves), `load_voiceover`, `load_timing` (Claude reports the match rate), `load_music`.
@@ -95,6 +95,7 @@ Once a channel's look is settled, a **recipe** does steps 5–8 in one call (`bu
 | `show_studio`        | Show the Studio in a window you can watch and use (or hide it), keeping the project                                                |
 | `save_profile`       | Save the project's look as a channel profile (`.json`)                                                                             |
 | `apply_profile`      | Apply a channel profile; per-video settings stay                                                                                   |
+| `check_scenes`       | Review every beat's scene: missing or thin scenes, style words, negatives, readable text, names, near-copies                       |
 | `check_script`       | Review a script (text or file) without loading it: beats, length, acts, beats that flash by or hold too long, suggestions          |
 | `load_script`        | `script.md` from a path or as text, or a `beats.csv`. A changed script is diffed; ids, images and scenes stay attached             |
 | `use_sample_beats`   | The demo script, or N placeholder beats in K acts                                                                                  |

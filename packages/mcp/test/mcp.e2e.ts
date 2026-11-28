@@ -236,6 +236,26 @@ describe('Hindsight MCP server', () => {
     expect(short.ok).toBe(false);
     expect(short.problems[0]?.issue).toBe('flash');
 
+    const scenes = json<{ ok: boolean; errors: number; issues: Array<{ code: string }> }>(
+      await call('check_scenes'),
+    );
+    expect(scenes.ok).toBe(false);
+    expect(scenes.errors).toBe(60);
+    expect(scenes.issues[0]?.code).toBe('missing');
+    await call('edit_beats', {
+      scenes: [
+        {
+          beat: '1',
+          scene:
+            'A narrow suburban street at dusk in the late 1990s, seen from across the road: a two-car garage with its roll-up door half open, warm light spilling onto the driveway, a hand-painted mailbox and a station wagon parked at the kerb. Inside, two young men bend over a desk stacked with beige computer towers.',
+        },
+      ],
+    });
+    const after = json<{ errors: number; issues: Array<{ number: string }> }>(
+      await call('check_scenes'),
+    );
+    expect(after.errors).toBe(59);
+    expect(after.issues.some((i) => i.number === '1')).toBe(false);
     const styles = json<Array<{ id: string }>>(await call('list_image_styles'));
     expect(styles.map((s) => s.id)).toContain('noir');
     expect(styles).toHaveLength(11);

@@ -1042,9 +1042,21 @@ button.link {
   background: none;
   border: 0;
   padding: 0;
-  color: var(--act4);
+  color: #1d5fc4; /* ≥ 4.5:1 on the card */
   text-decoration: underline;
   cursor: pointer;
+}
+details.scene-check a {
+  color: #1d5fc4;
+}
+@media (prefers-color-scheme: dark) {
+  button.link,
+  details.scene-check a {
+    color: #8ab4f8;
+  }
+  .warn-text {
+    color: #f0a050;
+  }
 }
 
 .editor-wrap > summary {
@@ -1128,6 +1140,16 @@ dialog.confirm p {
   border-color: #b3261e;
 }
 
+details.scene-check {
+  font-size: 13.5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+details.scene-check ul {
+  max-height: 260px;
+  overflow: auto;
+}
 details.help {
   font-size: 13.5px;
   border: 1px solid var(--line);

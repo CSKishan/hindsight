@@ -73,6 +73,15 @@ Each beat gets a **scene**: a description of the picture, written so that any im
 - **Real people's names.** Describe them instead ("a young man with curly dark hair in a grey sweater"), and keep the same description every time they appear, so they look consistent across beats.
 - **Negatives** ("no people", "without text"). The image model ignores them at its settings, or draws the thing anyway. Describe what _is_ there.
 
+### Checking the scenes
+
+Before exporting the prompts, run the **scene check**: **check_scenes** from Claude, or the **Scene check** panel at the bottom of the Prompts step. It lists, beat by beat:
+
+- **To fix:** a missing scene, or a thin one (under 35 words).
+- **To look at:** a scene over 120 words, style or camera words ("cinematic", "35mm", "highly detailed"), negatives, readable text or logos, person names, a near-copy of another scene, or a scene that only repeats the spoken line.
+
+Click a beat in the panel to open it. Claude fixes them with `edit_beats` and checks again until everything passes. Writing the scenes one act at a time keeps the detail even across a long video.
+
 ## Image styles
 
 Hindsight has 10 built-in styles; pick one per video in the Prompts step or with **set_image_style**:

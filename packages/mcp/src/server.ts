@@ -64,7 +64,7 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
       instructions:
         'Hindsight turns a logo into a hidden storyboard video: one 16:9 image tile per script beat, laid out in the shape of the logo; the camera travels tile to tile with the voiceover, then pulls back to reveal the logo. ' +
         'Writing a script: read hindsight://docs/writing (or use the write_script prompt), write script.md in that format, and run check_script until it is clean, before any voice is recorded. ' +
-        'Typical order: apply_profile (a channel look) → load_script → set_image_style and scenes via edit_beats → export_files (prompts.jsonl + prompts.md for the image generator) → set_logo → add_images → load_voiceover + load_timing (+ load_music) → preview_frame → render_video (with sound) → export_thumbnail → save_project. ' +
+        'Typical order: apply_profile (a channel look) → load_script → set_image_style and scenes via edit_beats → check_scenes until ok → export_files (prompts.jsonl + prompts.md for the image generator) → set_logo → add_images → load_voiceover + load_timing (+ load_music) → preview_frame → render_video (with sound) → export_thumbnail → save_project. ' +
         'A recipe JSON runs all of that in one call (build_video). show_studio opens the Studio in a window the user can watch and edit. ' +
         'Call get_status any time to see what is loaded and what is missing. Paths are absolute, or relative to the server working folder. Outputs never overwrite existing files unless overwrite is true.',
     },
@@ -268,6 +268,22 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
       }
       return { content };
     }),
+  );
+
+  server.registerTool(
+    'check_scenes',
+    {
+      title: 'Check the scenes',
+      description:
+        'Reviews every beat’s scene before prompts are exported or images generated. Errors: a missing scene, or a thin one (under 35 words). Warnings: over 120 words, style or camera words (the image style adds those), negatives ("no people"), readable text or logos, person names (describe people by look, the same way each time), a near-copy of another scene, or the spoken line repeated. Fix with edit_beats and run it again until "ok" is true. Beats with a full prompt override are skipped.',
+      inputSchema: {
+        min_words: z.number().int().min(10).max(80).optional().describe('Default 35'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    tool(async ({ min_words }: { min_words?: number }) =>
+      text(await studio.call('sceneCheck', min_words)),
+    ),
   );
 
   server.registerTool(
@@ -904,7 +920,7 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
               '2. Plan 4 or 5 acts with a clear arc (origin, rise, peak, turn, legacy or fall), and a hook in the first three beats.',
               `3. Write script.md: a # title, ## act headings, one beat per paragraph (one image per thought, 10–16 spoken words, one or two short sentences), [[year]] labels where a date matters, **emphasis** sparingly. Save it in ${a.folder ?? './'}.`,
               `4. Run check_script with target_minutes ${a.minutes ?? '12'} and fix every problem and suggestion. Repeat until "ok" is true.`,
-              `5. new_project, load_script, set_image_style ${a.style ?? 'documentary'}, then edit_beats with a scene for every beat, written by the scene rules in the guide (style-neutral, concrete, no brand names, logos, readable text or real people’s names).`,
+              `5. new_project, load_script, set_image_style ${a.style ?? 'documentary'}, then edit_beats with a scene for every beat, written by the scene rules in the guide (style-neutral, concrete, 40–90 words, no brand names, logos, readable text or real people’s names). Work one act at a time so every scene gets the same care. Then run check_scenes and fix every error and warning with edit_beats until "ok" is true.`,
               `6. export_files prompts.jsonl, prompts.md and tts.txt into ${a.folder ?? './'}, and save_project. Report the beat count, length, act sizes and where the files are.`,
             ].join('\n'),
           },
