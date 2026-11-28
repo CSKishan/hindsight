@@ -1,3 +1,4 @@
+/* global window, document, createImageBitmap, OffscreenCanvas */
 /**
  * Renders the README's reveal GIF from the built Studio: the ring sample (N = 101, seed 11) through
  * the pull-back and reveal, at 480×270 and 12 fps, via the debug renderFrame hook.
