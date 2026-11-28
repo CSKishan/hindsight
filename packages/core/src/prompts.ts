@@ -1,7 +1,7 @@
 /** Prompt composition (SPEC §8.5). */
 import { beatSeed, effectiveStyle, type ImageStyle, splitStyleBlock } from './image-styles.ts';
 import type { Act, Beat } from './schema.ts';
-import type { Settings } from './settings.ts';
+import { IMAGE_SIZE, type Settings } from './settings.ts';
 
 export const DEFAULT_TEMPLATE = '{style}\n\n{scene}';
 
@@ -71,11 +71,17 @@ export function fillTemplate(template: string, values: Record<string, string>): 
   );
 }
 
+/** The composition phrase for `{composition}`: wide for 16:9 images, tall for 9:16 ones. */
+export function compositionPhrase(aspect: '16:9' | '9:16'): string {
+  return aspect === '9:16' ? 'Tall 9:16 portrait composition' : 'Wide 16:9 composition';
+}
+
 export function composePrompt(
   beat: Beat,
   act: Act | undefined,
   styleBlock: string,
   template = DEFAULT_TEMPLATE,
+  aspect: '16:9' | '9:16' = '16:9',
 ): ComposedPrompt {
   if (beat.prompt?.trim()) {
     return { beatId: beat.id, number: beat.number, prompt: beat.prompt.trim(), source: 'override' };
@@ -94,6 +100,7 @@ export function composePrompt(
     act_colour_name: act ? colourName(act.colourHex) : '',
     number: beat.number,
     notes: beat.notes ?? '',
+    composition: compositionPhrase(aspect),
   };
   const out: ComposedPrompt = {
     beatId: beat.id,
@@ -114,9 +121,10 @@ export function composePrompts(
   acts: Act[],
   styleBlock: string,
   template = DEFAULT_TEMPLATE,
+  aspect: '16:9' | '9:16' = '16:9',
 ): ComposedPrompt[] {
   const byId = new Map(acts.map((a) => [a.id, a]));
-  return beats.map((b) => composePrompt(b, byId.get(b.actId), styleBlock, template));
+  return beats.map((b) => composePrompt(b, byId.get(b.actId), styleBlock, template, aspect));
 }
 
 /**
@@ -128,15 +136,18 @@ export function composeProjectPrompts(
   acts: Act[],
   styleBlock: string,
   prompts: Pick<Settings['prompts'], 'imageStyle' | 'template'>,
+  aspect: '16:9' | '9:16' = '16:9',
 ): ComposedPrompt[] {
   const eff = effectiveStyle(prompts, styleBlock, DEFAULT_TEMPLATE);
-  return composePrompts(beats, acts, eff.block, eff.template);
+  return composePrompts(beats, acts, eff.block, eff.template, aspect);
 }
 
 /** Extra fields for prompts.jsonl and prompts.md. */
 export interface PromptExportOptions {
   /** settings.prompts.seedSalt */
   seedSalt?: number;
+  /** The image shape: 16:9 (the default) or 9:16. It gives the default size when width and height are not set. */
+  aspect?: '16:9' | '9:16';
   width?: number;
   height?: number;
   /** The built-in style id, or 'custom'. */
@@ -168,12 +179,12 @@ export function toPromptsJsonl(
         number: p.number,
         filename_prefix: filenamePrefix(p.number),
         prompt: p.prompt,
-        aspect: '16:9',
+        aspect: opts.aspect ?? '16:9',
         act: a?.name ?? '',
         act_colour_hex: a?.colourHex ?? '',
         seed: beatSeed(p.beatId, opts.seedSalt ?? 0),
-        width: opts.width ?? 2048,
-        height: opts.height ?? 1152,
+        width: opts.width ?? IMAGE_SIZE[opts.aspect ?? '16:9'].width,
+        height: opts.height ?? IMAGE_SIZE[opts.aspect ?? '16:9'].height,
         style: opts.imageStyle ?? 'custom',
       });
     })
@@ -195,7 +206,7 @@ export function toPromptsMarkdown(
   const actName = new Map(acts.map((a) => [a.id, a.name]));
   const lines: string[] = [`# Image prompts${opts.title ? `: ${opts.title}` : ''}`, ''];
   lines.push(
-    `${prompts.length} images, ${opts.width ?? 2048}×${opts.height ?? 1152}, style: ${opts.style ? `${opts.style.name} (\`${opts.style.id}\`)` : 'custom'}.`,
+    `${prompts.length} images, ${opts.width ?? IMAGE_SIZE[opts.aspect ?? '16:9'].width}×${opts.height ?? IMAGE_SIZE[opts.aspect ?? '16:9'].height}, style: ${opts.style ? `${opts.style.name} (\`${opts.style.id}\`)` : 'custom'}.`,
     'Each file should start with its name below (beat_037…) so Hindsight places it automatically.',
     '',
   );

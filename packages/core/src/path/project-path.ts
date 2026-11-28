@@ -8,10 +8,11 @@
 import { actsFromColours, colourRegions, cutIntoActs, reorderRegions } from '../layout/acts.ts';
 import type { Act, Beat, LayoutResult, PaletteEntry, Pin } from '../schema.ts';
 import type { Settings } from '../settings.ts';
+import { moveUnit } from '../layout/fit.ts';
 import { type PlanResult, planPath } from './plan.ts';
 
 export interface ProjectPathInput {
-  layout: Pick<LayoutResult, 'tiles' | 'bounds' | 'pitchX'>;
+  layout: Pick<LayoutResult, 'tiles' | 'bounds' | 'pitchX'> & Partial<Pick<LayoutResult, 'pitchY'>>;
   palette: PaletteEntry[];
   beats: Beat[];
   scriptActs: Act[];
@@ -39,7 +40,7 @@ export function planProjectPath(input: ProjectPathInput): ProjectPath {
   const { layout, palette, beats, scriptActs, settings, seed } = input;
   const base = {
     tiles: layout.tiles,
-    pitchX: layout.pitchX,
+    pitchX: moveUnit(layout),
     beatIds: beats.map((b) => b.id),
     seed,
     settings: settings.path,

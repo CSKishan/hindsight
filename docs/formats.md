@@ -88,7 +88,7 @@ One JSON object per line, in beat order:
 ```
 
 - `seed`: a 32-bit seed fixed per beat (from its id and the project's seed salt), so generating again gives the same image. **New seeds** changes the salt, and so every seed.
-- `width`, `height`: the suggested image size (settings `prompts.width` and `prompts.height`; 2048×1152 suits Krea 2 Turbo).
+- `aspect`, `width`, `height`: the image shape and the suggested size. They follow the tile shape, which follows the video format: `16:9` and 2048×1152 for a 16:9 video, `9:16` and 1152×2048 for a 9:16 video (a Short). Set the video format **before** you export the prompts. A size you set yourself under `prompts.width` and `prompts.height` is kept.
 - `style`: the built-in image style in use, or `custom`.
 
 With your own style block the prompt comes from the template (`{style}\n\n{scene}` by default); a built-in style uses `{medium} {scene}` then `{look}` and a framing sentence, unless you changed the template. The placeholders are `{style}`, `{medium}` (the style's first sentence), `{look}` (the rest), `{scene}`, `{text}`, `{label}`, `{act}`, `{act_colour_hex}`, `{act_colour_name}`, `{number}` and `{notes}`. A beat with no scene uses `{text}`.

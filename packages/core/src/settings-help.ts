@@ -25,6 +25,7 @@ export const SETTING_HELP: Record<string, string> = {
   'layout.brickOffset': 'Shift alternate rows like bricks',
   'layout.minCoverage': 'How much of a tile must sit inside the logo',
   'layout.legibilityWarn': 'Warn when the tile shape matches the logo less than this',
+  'layout.tileShape': 'Shape of each tile and image; Auto follows the video format',
   'palette.colourCount': 'Number of logo colours to detect',
   'acts.source': 'Where acts come from',
   'path.hopWindow': 'Higher hop means more glides',

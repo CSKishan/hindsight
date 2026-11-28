@@ -10,6 +10,7 @@ import {
   shiftLeft,
   shiftRight,
   slotsFrom,
+  tileAspect,
   writeCsv,
 } from '@hindsight/core';
 import { zipSync } from 'fflate';
@@ -89,6 +90,7 @@ export async function importImages(
     mode: opts.mode,
     promptMatchMin: cur.settings.images.promptMatchMin,
     tieWindow: cur.settings.images.tieWindow,
+    tile: tileAspect(cur.settings),
     beatPrompts: new Map((live.result?.prompts ?? []).map((p) => [p.beatId, p.prompt])),
     occupied,
   };

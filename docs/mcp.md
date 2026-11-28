@@ -69,6 +69,7 @@ In Claude Desktop you can also start from a prompt (the + menu → hindsight):
 
 A typical session:
 
+0. For a vertical video (a Short), `update_settings` `export.aspect` `9:16` first: the tiles and the images follow the video format, so `export_files` then writes 1152×2048 prompts (2048×1152 for 16:9).
 1. `apply_profile` (your channel's look), `new_project`, then **write the script**: Claude follows `hindsight://docs/writing`, runs `check_script` until it's clean, and `load_script`s it.
 2. `set_image_style` (one of 10 built-in styles, or your own with `set_style_block`), then a scene for every beat with `edit_beats`, one act at a time; `check_scenes` until every scene passes.
 3. `export_files`: `prompts.jsonl` for ComfyUI (prompt, file name, seed and size per beat), `prompts.md` to review, `tts.txt` for the voice.

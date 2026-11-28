@@ -25,7 +25,7 @@ import {
 import type { Act, Beat, OrderMode, SubtitleCue } from './schema.ts';
 import { parseScript, type ParseIssue } from './script/parse.ts';
 import { toTtsText } from './script/tts.ts';
-import type { Settings } from './settings.ts';
+import { promptImageSize, type Settings, tileAspect } from './settings.ts';
 import { chunkSubtitles } from './subtitles/chunk.ts';
 import { toAss, toSrt, toVtt } from './subtitles/formats.ts';
 import { activeStyleId, cueOptions, resolveActiveStyle } from './subtitles/options.ts';
@@ -92,11 +92,12 @@ export function runPrompts(
     styleBlock,
     DEFAULT_TEMPLATE,
   );
-  const prompts = composePrompts(beats, acts, eff.block, eff.template);
+  const shape = tileAspect(settings);
+  const prompts = composePrompts(beats, acts, eff.block, eff.template, shape);
   const opts = {
     seedSalt: settings.prompts.seedSalt,
-    width: settings.prompts.width,
-    height: settings.prompts.height,
+    aspect: shape,
+    ...promptImageSize(settings.prompts, shape),
     imageStyle: eff.style?.id ?? 'custom',
   };
   return {
@@ -209,6 +210,7 @@ export function runImages(
     mode: opts.mode ?? settings.images.orderMode,
     promptMatchMin: opts.promptMatchMin ?? settings.images.promptMatchMin,
     tieWindow: opts.tieWindow ?? settings.images.tieWindow,
+    tile: tileAspect(settings),
   };
   if (opts.startAt !== undefined) orderOpts.startAt = opts.startAt;
   if (opts.manualOrder) orderOpts.manualOrder = opts.manualOrder;

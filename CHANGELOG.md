@@ -25,6 +25,10 @@ All notable changes to Hindsight. The format follows [Keep a Changelog](https://
 - **New logo:** an "H" of brick-laid tiles with the camera's tile lit, in the header and as the favicon.
 - **`vercel.json`** (at the root and in `apps/studio`) for deploying the Studio on Vercel, live at <https://studio-hindsight.vercel.app>.
 
+### Changed
+
+- **Tall tiles for 9:16 videos:** the tile shape follows the video format, so a Short's scenes fill the phone screen instead of sitting in small wide boxes. `prompts.jsonl` carries `"aspect":"9:16"` and 1152×2048, and the built-in prompts ask for a "Tall 9:16 portrait" composition (new `{composition}` placeholder). **Tile shape** in the Layout step (`layout.tileShape`) follows the video by default, or pins 16:9 or 9:16. Recipes set `video.aspect` before the layout and images. An older 9:16 project opens with tall tiles; pick Wide 16:9 to keep its look.
+
 ### Removed
 
 - GitHub Pages deployment (the workflow and the site). The Studio deploys on Vercel.

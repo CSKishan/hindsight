@@ -13,6 +13,7 @@ import {
   type Settings,
   type SettingsPatch,
   type SubtitleStyle,
+  tileAspect,
   type WordTiming,
 } from '@hindsight/core';
 import { create } from 'zustand';
@@ -181,6 +182,24 @@ export function initialProject(): Omit<StudioState, 'userFonts'> {
   };
 }
 
+/**
+ * The state change for new settings. When the tile shape changes (the video format, or Tile shape), the
+ * board is laid out again and tile ids name different places, so pins are cleared, with a notice.
+ */
+export function settingsUpdate(
+  cur: Pick<StudioState, 'settings' | 'pins'>,
+  settings: Settings,
+): Partial<StudioState> {
+  const shape = tileAspect(settings);
+  if (!cur.pins.length || shape === tileAspect(cur.settings)) return { settings };
+  const n = cur.pins.length;
+  return {
+    settings,
+    pins: [],
+    notice: `The tiles are now ${shape}, so the board was laid out again and ${n === 1 ? 'the pin was' : `${n} pins were`} cleared.`,
+  };
+}
+
 export const useStudio = create<StudioState & StudioActions>((set, get) => ({
   projectName: 'Untitled',
   step: 'script',
@@ -214,7 +233,7 @@ export const useStudio = create<StudioState & StudioActions>((set, get) => ({
   notice: null,
 
   setStep: (step) => set({ step }),
-  setSettings: (patch) => set({ settings: mergeSettings(get().settings, patch) }),
+  setSettings: (patch) => set(settingsUpdate(get(), mergeSettings(get().settings, patch))),
   setLogo: (logo) => {
     const old = get().logo;
     if (old && old.previewUrl !== logo?.previewUrl) URL.revokeObjectURL(old.previewUrl);

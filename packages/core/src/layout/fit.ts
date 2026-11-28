@@ -20,7 +20,14 @@ export interface FitOptions {
   /** Reveal framing (SPEC §10.4), for revealTilePx. */
   margin: number;
   wordmarkSpace: number;
+  /** The tile shape: wide 16:9 (the default) or tall 9:16. */
+  tile?: '16:9' | '9:16';
+  /** The video frame, for revealTilePx (the default is 16:9). */
+  frame?: '16:9' | '9:16';
 }
+
+/** Tile height ÷ width. */
+const tileRatio = (o: Pick<FitOptions, 'tile'>) => (o.tile === '9:16' ? 16 / 9 : 9 / 16);
 
 /** Smallest tile width in board units (mask pixels); anything smaller can't carry an image. */
 export const MIN_TILE_W = 2;
@@ -102,7 +109,7 @@ interface Grid {
 }
 
 function gridFor(w: number, o: FitOptions, phaseX: number, phaseY: number): Grid {
-  const h = (w * 9) / 16;
+  const h = o.tile === '9:16' ? (w * 16) / 9 : (w * 9) / 16;
   const pitchX = w * (1 + o.gapX);
   const pitchY = h * (1 + o.gapY);
   return { w, h, pitchX, pitchY, ox: phaseX * pitchX, oy: phaseY * pitchY };
@@ -341,7 +348,7 @@ export function fitTiles(
   if (!Number.isInteger(N) || N < 1)
     throw new LogoError('There must be at least one beat to lay out.');
   const cov = new Coverage(mask);
-  const g = 9 / 16;
+  const g = tileRatio(opts);
   const w0 = Math.sqrt(mask.area / (N * g * (1 + opts.gapX) * (1 + opts.gapY)));
 
   const cantHold = () =>
@@ -393,7 +400,12 @@ export function fitTiles(
     maxY: round(Math.max(...sorted.map((c) => c.y)) + grid.h / 2),
   };
   const iou = round(best.iou);
-  const revealPx = round(revealTilePx(grid.w, bounds, opts.margin, opts.wordmarkSpace));
+  const vertical = opts.frame === '9:16';
+  const revealPx = round(
+    vertical
+      ? revealTilePx(grid.w, bounds, opts.margin, opts.wordmarkSpace, 1080, 9 / 16)
+      : revealTilePx(grid.w, bounds, opts.margin, opts.wordmarkSpace),
+  );
   const warnings: Warning[] = [];
   if (iou < opts.legibilityWarn) {
     warnings.push({
@@ -438,3 +450,12 @@ export function fitTiles(
 }
 
 const round = (v: number) => Math.round(v * 1e4) / 1e4;
+
+/**
+ * The unit camera and path moves are measured in: the larger of the two pitches. For wide tiles it is
+ * pitchX, as it always was; for tall tiles it is pitchY, so a step to the next row counts as one tile
+ * (in pitchX a row of tall tiles is about 1.8 tiles away, and every vertical step became a long glide).
+ */
+export function moveUnit(layout: { pitchX: number; pitchY?: number }): number {
+  return Math.max(layout.pitchX, layout.pitchY ?? 0);
+}

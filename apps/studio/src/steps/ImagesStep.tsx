@@ -1,4 +1,4 @@
-import { type ImageRef, isWrongAspect, type OrderMode } from '@hindsight/core';
+import { type ImageRef, isWrongAspect, type OrderMode, tileAspect } from '@hindsight/core';
 import { useMemo, useState } from 'react';
 import { imageUrl } from '../assets.ts';
 import type { DeriveResult } from '../derive.ts';
@@ -66,6 +66,7 @@ export function ImagesStep({ result }: { result: DeriveResult }) {
   const images = useStudio((s) => s.images);
   const report = useStudio((s) => s.imageReport);
   const defaultMode = useStudio((s) => s.settings.images.orderMode);
+  const shape = useStudio((s) => tileAspect(s.settings));
   const [mode, setMode] = useState<'auto' | OrderMode>(defaultMode);
   const [startAt, setStartAt] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -222,7 +223,7 @@ export function ImagesStep({ result }: { result: DeriveResult }) {
       <ol className="filmstrip" aria-label="Beats and their images">
         {beats.map((b, k) => {
           const img = byBeat.get(b.id);
-          const flags = img ? imageFlags(img, ties, dupes, ambiguous) : [];
+          const flags = img ? imageFlags(img, ties, dupes, ambiguous, shape) : [];
           const hist = (img?.history ?? []).map((h) => byId.get(h)).filter(Boolean) as ImageRef[];
           return (
             <li
@@ -379,6 +380,7 @@ function imageFlags(
   ties: Set<string>,
   dupes: Set<string>,
   ambiguous: Set<string>,
+  shape: '16:9' | '9:16',
 ): Array<{ code: string; label: string; title: string }> {
   const out: Array<{ code: string; label: string; title: string }> = [];
   if (ties.has(img.id))
@@ -391,11 +393,11 @@ function imageFlags(
     out.push({ code: 'dup', label: 'duplicate', title: 'Same file content as another image.' });
   if (ambiguous.has(img.id))
     out.push({ code: 'amb', label: 'unclear', title: 'Its prompt matched no beat clearly.' });
-  if (isWrongAspect(img.width, img.height))
+  if (isWrongAspect(img.width, img.height, shape))
     out.push({
       code: 'crop',
       label: 'will be cropped',
-      title: `${img.width}×${img.height} is not 16:9; the tile shows the middle.`,
+      title: `${img.width}×${img.height} is not ${shape}; the tile shows the middle.`,
     });
   return out;
 }

@@ -31,6 +31,7 @@ import {
   type Timeline,
   type WordTiming,
   withTimes,
+  tileAspect,
 } from '@hindsight/core';
 import type { Derived } from '@hindsight/render';
 
@@ -79,7 +80,8 @@ export const stagePrompts = memo(
     acts: Act[],
     styleBlock: string,
     prompts: Settings['prompts'],
-  ): ComposedPrompt[] => composeProjectPrompts(beats, acts, styleBlock, prompts),
+    shape: Aspect,
+  ): ComposedPrompt[] => composeProjectPrompts(beats, acts, styleBlock, prompts, shape),
 );
 
 /** The logo in its palette colours, for the Uniform reveal. */
@@ -119,11 +121,13 @@ export const stageLayout = memo(
     layout: Settings['layout'],
     margin: number,
     wordmarkSpace: number,
+    aspect: Aspect,
   ): Stage<FitResult> =>
     attempt(() =>
       layoutLogo(analysis, n, {
         layout,
         reveal: { margin, wordmarkSpace },
+        export: { aspect },
       } as Settings),
     ),
 );
@@ -273,7 +277,7 @@ export function derive(input: DeriveInput): DeriveResult {
   const timed = stageTimed(beats, align, input.timingMode, s.timing);
   const cues = stageCues(timed, align?.words, s, input.customStyles, aspect);
   const out: DeriveResult = {
-    prompts: stagePrompts(beats, acts, input.styleBlock, s.prompts),
+    prompts: stagePrompts(beats, acts, input.styleBlock, s.prompts, tileAspect(s)),
     timed,
     cues,
     align: alignStage,
@@ -301,6 +305,7 @@ export function derive(input: DeriveInput): DeriveResult {
     layoutFor(s.layout, s.reveal.shape),
     s.reveal.margin,
     s.reveal.wordmarkSpace,
+    aspect,
   );
   if (!out.layout.ok) return fail(out.layout);
   out.path = stagePath(

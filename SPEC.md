@@ -2,7 +2,7 @@
 
 > Every scene makes sense in hindsight.
 
-Hindsight is an open-source tool that turns a logo into a hidden storyboard. A script is split into beats, one beat becomes one 16:9 tile, and the tiles together form the logo. Hindsight plans a camera path that travels from tile to tile in script order, previews the video with styled subtitles, and exports it. Viewers only ever see one scene at a time. At the end, the camera pulls back and the logo appears.
+Hindsight is an open-source tool that turns a logo into a hidden storyboard. A script is split into beats, one beat becomes one tile (wide 16:9 for a 16:9 video, tall 9:16 for a 9:16 video), and the tiles together form the logo. Hindsight plans a camera path that travels from tile to tile in script order, previews the video with styled subtitles, and exports it. Viewers only ever see one scene at a time. At the end, the camera pulls back and the logo appears.
 
 It is also the backbone of a video pipeline: script → beat sheet → image prompts → images → voiceover → timings → subtitles → video. Hindsight owns the files that connect those steps (section 3).
 
@@ -99,7 +99,7 @@ Each step's output is a plain file, so any step can be done by hand or by anothe
 | Timing source | Where beat times come from: word timings, SRT/VTT, estimates or fixed durations. |
 | Cue | One subtitle on screen (1–2 lines). Several cues can make up one beat. |
 | Board | The canvas the tiles sit on, in board units (bu). |
-| Tile / slot | One 16:9 rectangle on the board. A slot is the position. A tile shows one image. |
+| Tile / slot | One rectangle on the board, 16:9 for a 16:9 video and 9:16 for a 9:16 video (`layout.tileShape`). A slot is the position. A tile shows one image. |
 | Path | The ordered list of slots the camera visits. Path position *k* holds beat *k*. |
 | Hold / move | The camera resting on a tile, or travelling between tiles: **nudge** (neighbour), **glide** (a few tiles away) or **swoop** (act change). |
 | Pull-back / reveal / wash | The final move out to the whole board, with a colour overlay so the logo reads. |
@@ -326,7 +326,7 @@ UTF-8, RFC 4180, header row. Columns:
 - **Style block:** one locked paragraph shared by every image (for example the mid-century flat style). Stored in the project and in `samples/style-blocks/`.
 - **Template:** default `{style}\n\n{scene}`. Placeholders: `{style}`, `{scene}`, `{text}`, `{label}`, `{act}`, `{act_colour_hex}`, `{act_colour_name}`, `{number}`, `{notes}`. `{act_colour_name}` is a plain colour name from a small built-in table (red, mustard, teal…).
 - If a beat's `prompt` column is filled, it overrides the template. Otherwise the prompt is composed. A beat with an empty `scene` falls back to `{text}`, with a warning.
-- **`prompts.jsonl`:** one JSON object per beat, `{"beat_id","number","filename_prefix":"beat_037","prompt","aspect":"16:9","act","act_colour_hex"}`. `docs/pipeline.md` includes a short example of feeding this to a ComfyUI API batch script that sets `filename_prefix`. That script lives in the docs, not in the app.
+- **`prompts.jsonl`:** one JSON object per beat, `{"beat_id","number","filename_prefix":"beat_037","prompt","aspect":"16:9" or "9:16","act","act_colour_hex","seed","width","height","style"}`. The image shape and size follow the tile shape: 2048×1152 for 16:9 and 1152×2048 for 9:16, and the prompt's composition sentence says "Wide 16:9" or "Tall 9:16 portrait" (`{composition}`). `docs/pipeline.md` includes a short example of feeding this to a ComfyUI API batch script that sets `filename_prefix`. That script lives in the docs, not in the app.
 - **`prompts.txt`:** one prompt per line, in beat order.
 
 ### 8.6 Timing sources and alignment
@@ -377,7 +377,7 @@ The user can force any single mode. In counter, time and manual modes, the sorte
 **The review screen must show:**
 
 - The order mode and confidence per beat.
-- Ties, gaps (beats without images), extras (unassigned), duplicates (same SHA-1) and the wrong aspect ratio (outside 16:9 ±3%, with a "will be cropped" note).
+- Ties, gaps (beats without images), extras (unassigned), duplicates (same SHA-1) and the wrong aspect ratio (outside the tile shape ±3%, with a "will be cropped" note).
 - Bulk actions: shift right or left from here, swap two, send to tray, replace (keeps history).
 
 **Renamed copies:** "Download renamed set" zips copies as `beat_{number}.{ext}`. It never modifies the user's originals. The CLI can write renamed copies into a folder (section 9).
@@ -462,7 +462,7 @@ hindsight check   beats.csv            # duration bands, missing scenes/prompts/
 ### 10.2 Hold
 
 - The centre stays fixed on the tile, and `w` goes linearly from `w₀` to `w₀(1 − camera.holdPush)`, with `holdPush` = 0.05.
-- `w₀ = tileW / camera.fill` for 16:9 output, or `tileW / camera.fillVertical` for 9:16.
+- `w₀ = tileW / camera.fill` for 16:9 output, or `tileW / camera.fillVertical` for 9:16. A tall tile in a 16:9 frame (a pinned tile shape) is fitted by its height: `tileW` is then `tileH × 16 / 9`.
 
 ### 10.3 Moves
 
@@ -609,6 +609,7 @@ Every setting lives in `project.settings`, has a default, and is validated. Sett
 | layout | `brickOffset` | 0.5 | 0 \| 0.5 | Shift alternate rows like bricks |
 | layout | `minCoverage` | 0.35 | 0.1–0.9 | How much of a tile must sit inside the logo |
 | layout | `legibilityWarn` | 0.65 | 0.3–0.95 | Warn when the tile shape matches the logo less than this |
+| layout | `tileShape` | `auto` | `auto` \| `16:9` \| `9:16` | Shape of each tile and image. `auto` follows the video format (`export.aspect`) |
 | palette | `colourCount` | auto | auto \| 2–8 | Number of logo colours to detect |
 | acts | `source` | `logoColours` | `logoColours` \| `script` | Where acts come from |
 | path | `hopWindow` / `nudgeMax` / `maxMove` | 4 / 1.7 / 4 | — | Higher hop means more glides. Nudge limit and long-move limit in pitch units |
