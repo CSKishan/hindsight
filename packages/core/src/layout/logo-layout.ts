@@ -2,7 +2,7 @@
 import { buildMask, type LogoMask, type MaskOptions } from '../logo/mask.ts';
 import { buildPalette, type LogoPalette } from '../logo/palette.ts';
 import type { RgbaImage } from '../logo/raster.ts';
-import type { Settings } from '../settings.ts';
+import { type Settings, tileAspect } from '../settings.ts';
 import { type FitResult, fitTiles } from './fit.ts';
 
 export interface LogoAnalysis {
@@ -30,6 +30,8 @@ export function layoutLogo(analysis: LogoAnalysis, N: number, settings: Settings
       ...settings.layout,
       margin: settings.reveal.margin,
       wordmarkSpace: settings.reveal.wordmarkSpace,
+      tile: tileAspect(settings),
+      frame: settings.export.aspect,
     },
     analysis.palette,
   );

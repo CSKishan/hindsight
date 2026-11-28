@@ -63,11 +63,11 @@ Pick an **image style**: one of the 10 built-in styles (documentary photo, archi
 }
 ```
 
-`seed` is fixed per beat (re-running gives the same image; **New seeds** changes them all), and `width`/`height` are the suggested size (2048×1152 suits Krea 2 Turbo).
+`seed` is fixed per beat (re-running gives the same image; **New seeds** changes them all), and `width`/`height` are the suggested size (2048×1152 for a 16:9 video, 1152×2048 for a 9:16 video; the image shape follows the video format, so set it before exporting the prompts).
 
 ## 4. Generate the images
 
-Generate one 16:9 image per beat, in any tool. Hindsight can place them automatically in several ways:
+Generate one image per beat, in any tool, in the shape of the video: 16:9 for a 16:9 video, 9:16 for a 9:16 video. Hindsight can place them automatically in several ways:
 
 1. **By filename.** `beat_037.png`, `037_lighthouse.png` and similar names are matched by beat number. The simplest way is to have your generator use each line's `filename_prefix`.
 2. **By the prompt inside the image.** ComfyUI and A1111 or Forge store the prompt in the PNG. Hindsight reads it and matches it to the beat whose prompt it is.

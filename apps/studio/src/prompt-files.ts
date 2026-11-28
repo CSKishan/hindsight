@@ -3,7 +3,9 @@ import {
   type ComposedPrompt,
   DEFAULT_TEMPLATE,
   effectiveStyle,
+  promptImageSize,
   type PromptExportOptions,
+  tileAspect,
   toPromptsJsonl,
   toPromptsMarkdown,
   toPromptsTxt,
@@ -17,11 +19,12 @@ export function currentStyle() {
 }
 
 export function promptExportOptions(): PromptExportOptions {
-  const p = useStudio.getState().settings.prompts;
+  const st = useStudio.getState().settings;
+  const shape = tileAspect(st);
   return {
-    seedSalt: p.seedSalt,
-    width: p.width,
-    height: p.height,
+    seedSalt: st.prompts.seedSalt,
+    aspect: shape,
+    ...promptImageSize(st.prompts, shape),
     imageStyle: currentStyle().style?.id ?? 'custom',
   };
 }

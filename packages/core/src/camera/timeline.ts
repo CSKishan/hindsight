@@ -10,6 +10,7 @@
  * its nominal duration (and shorten the hold before it); when even the whole beat interval is
  * too short, the beat is flagged.
  */
+import { moveUnit } from '../layout/fit.ts';
 import { layOutTimings } from '../timing/align.ts';
 import type { Beat, LayoutResult, MoveKind, PathResult, Tile } from '../schema.ts';
 import type { Settings } from '../settings.ts';
@@ -70,6 +71,7 @@ export interface Timeline {
   final: Cam;
   aspect: Aspect;
   anchored: boolean;
+  /** The move unit (see moveUnit): pitchX for wide tiles, pitchY for tall ones. */
   pitchX: number;
   peek: Peek | null;
   issues: TimelineIssue[];
@@ -79,7 +81,7 @@ export interface TimelineInput {
   /** Beats in path order with `start`/`end` (see `withTimes`). */
   beats: Beat[];
   path: Pick<PathResult, 'order' | 'moves'>;
-  layout: Pick<LayoutResult, 'tiles' | 'bounds' | 'pitchX'>;
+  layout: Pick<LayoutResult, 'tiles' | 'bounds' | 'pitchX'> & Partial<Pick<LayoutResult, 'pitchY'>>;
   settings: Settings;
   aspect?: Aspect;
 }
@@ -149,7 +151,11 @@ export function buildTimeline(input: TimelineInput): Timeline {
   const N = path.order.length;
   if (beats.length !== N)
     throw new Error(`The path has ${N} tiles but there are ${beats.length} beats.`);
-  const tileW = tileAt(0).w;
+  const t0 = tileAt(0);
+  // Moves are measured in the larger pitch (see moveUnit): pitchX for wide tiles, pitchY for tall ones.
+  const unit = moveUnit(layout);
+  // A tall tile in a wide frame (a pinned tile shape) is fitted by its height instead of its width.
+  const tileW = t0.h > t0.w && aspect === '16:9' ? (t0.h * 16) / 9 : t0.w;
   const w0 = tileW / (aspect === '9:16' ? cam.fillVertical : cam.fill);
   const wPushed = w0 * (1 - cam.holdPush);
   const issues: TimelineIssue[] = [];
@@ -193,7 +199,7 @@ export function buildTimeline(input: TimelineInput): Timeline {
     const a = tileAt(k - 1);
     const b = tileAt(k);
     const distBu = Math.hypot(b.x - a.x, b.y - a.y);
-    const d = distBu / layout.pitchX;
+    const d = distBu / unit;
     const kind = path.moves[k - 1] as MoveKind;
     const nominal =
       kind === 'nudge'
@@ -206,7 +212,7 @@ export function buildTimeline(input: TimelineInput): Timeline {
     let D = Math.min(nominal, tm.maxMoveShare * interval);
     // Minimum hold: shorten the move first, down to a floor of 0.25 s.
     if (interval - D < tm.minHold) D = Math.min(D, Math.max(0.25, interval - tm.minHold));
-    const need = minMoveDuration(distBu, layout.pitchX, wPushed, w0, dip, cam.easing);
+    const need = minMoveDuration(distBu, unit, wPushed, w0, dip, cam.easing);
     if (D < need) D = Math.min(need, interval);
     const beat = beats[k] as Beat;
     if (D < need - 1e-9) {
@@ -266,7 +272,7 @@ export function buildTimeline(input: TimelineInput): Timeline {
     settings.reveal.pullDuration,
     minMoveDuration(
       Math.hypot(final.x - lastTile.x, final.y - lastTile.y),
-      layout.pitchX,
+      unit,
       wPushed,
       final.w,
       1,
@@ -297,7 +303,7 @@ export function buildTimeline(input: TimelineInput): Timeline {
   path.order.forEach((id, k) => tileArrival.set(id, Math.min(arrivals[k] as number, pullStart)));
 
   const peek = settings.reveal.peek
-    ? planPeek(segments, pullStart, final, layout.pitchX, settings, beats, issues)
+    ? planPeek(segments, pullStart, final, unit, settings, beats, issues)
     : null;
 
   return {
@@ -311,7 +317,7 @@ export function buildTimeline(input: TimelineInput): Timeline {
     final,
     aspect,
     anchored,
-    pitchX: layout.pitchX,
+    pitchX: unit,
     peek,
     issues,
   };

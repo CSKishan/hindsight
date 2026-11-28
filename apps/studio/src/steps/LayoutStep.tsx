@@ -1,11 +1,13 @@
 import { actMismatch, colourRegions, reorderRegions } from '@hindsight/core';
 import type { DeriveResult } from '../derive.ts';
 import { useStudio } from '../store.ts';
-import { Radios } from '../components/Fields.tsx';
+import { Radios, Select } from '../components/Fields.tsx';
 
 export function LayoutStep({ result }: { result: DeriveResult }) {
   const source = useStudio((s) => s.settings.acts.source);
   const legibilityWarn = useStudio((s) => s.settings.layout.legibilityWarn);
+  const tileShape = useStudio((s) => s.settings.layout.tileShape);
+  const aspect = useStudio((s) => s.settings.export.aspect);
   const seed = useStudio((s) => s.seed);
   const pins = useStudio((s) => s.pins);
   const regionOrder = useStudio((s) => s.regionOrder);
@@ -75,25 +77,38 @@ export function LayoutStep({ result }: { result: DeriveResult }) {
       )}
 
       <div className="cols">
-        <Radios
-          legend="Acts come from"
-          name="act-source"
-          value={source}
-          options={[
-            {
-              value: 'logoColours',
-              label: 'Logo colours',
-              hint: 'One act per colour region, clockwise from 12 o’clock.',
-            },
-            {
-              value: 'script',
-              label: 'The script',
-              hint: 'The script’s acts, in order along one path.',
-            },
-          ]}
-          setting="acts.source"
-          onChange={(v) => st.setSettings({ acts: { source: v } })}
-        />
+        <div className="stack">
+          <Radios
+            legend="Acts come from"
+            name="act-source"
+            value={source}
+            options={[
+              {
+                value: 'logoColours',
+                label: 'Logo colours',
+                hint: 'One act per colour region, clockwise from 12 o’clock.',
+              },
+              {
+                value: 'script',
+                label: 'The script',
+                hint: 'The script’s acts, in order along one path.',
+              },
+            ]}
+            setting="acts.source"
+            onChange={(v) => st.setSettings({ acts: { source: v } })}
+          />
+          <Select
+            label="Tile shape"
+            value={tileShape}
+            options={[
+              { value: 'auto', label: `Follow the video (${aspect})` },
+              { value: '16:9', label: 'Wide 16:9' },
+              { value: '9:16', label: 'Tall 9:16' },
+            ]}
+            setting="layout.tileShape"
+            onChange={(v) => st.setSettings({ layout: { tileShape: v } })}
+          />
+        </div>
         <fieldset>
           <legend>Act order</legend>
           {source === 'logoColours' ? (

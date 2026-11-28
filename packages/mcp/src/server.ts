@@ -62,9 +62,9 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
     { name: 'hindsight', title: 'Hindsight', version: SERVER_VERSION },
     {
       instructions:
-        'Hindsight turns a logo into a hidden storyboard video: one 16:9 image tile per script beat, laid out in the shape of the logo; the camera travels tile to tile with the voiceover, then pulls back to reveal the logo. ' +
+        'Hindsight turns a logo into a hidden storyboard video: one image tile per script beat, laid out in the shape of the logo (wide 16:9 for a 16:9 video, tall 9:16 for a vertical one: the tile and image shape follow the video format, so for a Short set update_settings export.aspect to 9:16 first, before export_files writes the prompts and before images are made); the camera travels tile to tile with the voiceover, then pulls back to reveal the logo. ' +
         'Writing a script: read hindsight://docs/writing (or use the write_script prompt), write script.md in that format, and run check_script until it is clean, before any voice is recorded. ' +
-        'Typical order: apply_profile (a channel look) → load_script → set_image_style and scenes via edit_beats → check_scenes until ok → export_files (prompts.jsonl + prompts.md for the image generator) → set_logo → add_images → load_voiceover + load_timing (+ load_music) → preview_frame → render_video (with sound) → export_thumbnail → save_project. ' +
+        'Typical order: update_settings export.aspect (the video format) → apply_profile (a channel look) → load_script → set_image_style and scenes via edit_beats → check_scenes until ok → export_files (prompts.jsonl + prompts.md for the image generator) → set_logo → add_images → load_voiceover + load_timing (+ load_music) → preview_frame → render_video (with sound) → export_thumbnail → save_project. ' +
         'A recipe JSON runs all of that in one call (build_video). show_studio opens the Studio in a window the user can watch and edit. ' +
         'Call get_status any time to see what is loaded and what is missing. Paths are absolute, or relative to the server working folder. Outputs never overwrite existing files unless overwrite is true.',
     },
@@ -379,7 +379,7 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
     {
       title: 'Set the style block',
       description:
-        'Your own style paragraph for every image (used when the image style is "custom"; setting it switches to custom). Start with the medium, then light, palette and texture; keep it shorter than a scene. Optionally change the prompt template: placeholders {style} {medium} (the first sentence) {look} (the rest) {scene} {text} {label} {act} {act_colour_hex} {act_colour_name} {number} {notes}.',
+        'Your own style paragraph for every image (used when the image style is "custom"; setting it switches to custom). Start with the medium, then light, palette and texture; keep it shorter than a scene. Optionally change the prompt template: placeholders {style} {medium} (the first sentence) {look} (the rest) {scene} {text} {label} {act} {act_colour_hex} {act_colour_name} {number} {notes} {composition} ("Wide 16:9 composition", or "Tall 9:16 portrait composition" for a vertical video).',
       inputSchema: {
         text: z.string().optional(),
         path: z.string().optional().describe('A .txt file with the style block'),
@@ -764,7 +764,7 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
     {
       title: 'Render the video',
       description:
-        'Renders the MP4 (H.264 with AAC sound; WebM/Opus if the browser lacks an H.264 encoder) with the same renderer as the Studio. The voiceover and music bed are mixed in (settings group "audio"). Without a voiceover timing file, beats use estimated or fixed durations. Rendering is faster than real time; a full video can still take minutes. Use start/end (seconds) for a quick test range first.',
+        'Renders the MP4 (H.264 with AAC sound; WebM/Opus if the browser lacks an H.264 encoder) with the same renderer as the Studio. The voiceover and music bed are mixed in (settings group "audio"). Without a voiceover timing file, beats use estimated or fixed durations. Rendering is faster than real time; a full video can still take minutes. Use start/end (seconds) for a quick test range first. The tiles follow the video format, so an aspect different from the project’s lays the board out again (tall or wide tiles, a new path): the result then carries a notice; set the format before making images instead.',
       inputSchema: {
         path: z.string().describe('Output file, e.g. ./video.mp4'),
         aspect: aspect.optional(),

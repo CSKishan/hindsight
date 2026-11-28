@@ -35,6 +35,8 @@ export interface OrderOptions {
   manualOrder?: string[];
   /** Beats that already have an image (sequential modes skip them). */
   occupied?: Set<string>;
+  /** The tile shape images are checked against for "will be cropped" (16:9 unless set). */
+  tile?: '16:9' | '9:16';
 }
 
 export interface OrderReport {
@@ -49,7 +51,7 @@ export interface OrderReport {
   extras: string[];
   /** Groups of image ids with the same SHA-1. */
   duplicates: string[][];
-  /** Images outside 16:9 ± 3% ("will be cropped"). */
+  /** Images outside the tile shape ± 3% ("will be cropped"). */
   wrongAspect: string[];
   /** Images whose embedded prompt matched no beat clearly. */
   ambiguous: string[];
@@ -87,9 +89,13 @@ export function counterFromName(fileName: string): { prefix: string; counter: nu
   return { prefix: m[1] as string, counter: Number(m[2]) };
 }
 
-export function isWrongAspect(width: number, height: number): boolean {
+export function isWrongAspect(
+  width: number,
+  height: number,
+  tile: '16:9' | '9:16' = '16:9',
+): boolean {
   if (!width || !height) return false;
-  return Math.abs(width / height / (16 / 9) - 1) > 0.03;
+  return Math.abs(width / height / (tile === '9:16' ? 9 / 16 : 16 / 9) - 1) > 0.03;
 }
 
 /** Tokens common to most documents in a corpus (the shared style block), removed before matching. */
@@ -269,7 +275,9 @@ export function orderImages(
   const bySha = new Map<string, string[]>();
   for (const r of refs) bySha.set(r.sha1, [...(bySha.get(r.sha1) ?? []), r.id]);
   report.duplicates = [...bySha.values()].filter((g) => g.length > 1);
-  report.wrongAspect = refs.filter((r) => isWrongAspect(r.width, r.height)).map((r) => r.id);
+  report.wrongAspect = refs
+    .filter((r) => isWrongAspect(r.width, r.height, opts.tile))
+    .map((r) => r.id);
   return { images: refs, report };
 }
 

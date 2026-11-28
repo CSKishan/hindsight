@@ -20,7 +20,7 @@ export interface ImageStyle {
 
 /** Used with a built-in style unless the project has its own template. */
 export const IMAGE_STYLE_TEMPLATE =
-  '{medium} {scene}\n\n{look} Wide 16:9 composition with one clear focal point and a calm, uncluttered lower third.';
+  '{medium} {scene}\n\n{look} {composition} with one clear focal point and a calm, uncluttered lower third.';
 
 export const IMAGE_STYLES: readonly ImageStyle[] = [
   {

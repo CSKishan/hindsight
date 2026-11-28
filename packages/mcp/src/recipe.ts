@@ -148,6 +148,11 @@ export async function runRecipe(
     await studio.useFiles('profile', [inputFile(at(recipe.profile))]);
     step(`Applied the profile ${recipe.profile}.`);
   }
+  if (recipe.video?.aspect) {
+    // The tile shape follows the video format, so set it before the layout and the images.
+    await studio.call('updateSettings', { export: { aspect: recipe.video.aspect } });
+    step(`Video format: ${recipe.video.aspect}.`);
+  }
   const script = await studio.useFiles<{ result: { ok?: boolean; message?: string } }>(
     'script',
     [inputFile(at(recipe.script))],

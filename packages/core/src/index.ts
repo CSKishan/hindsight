@@ -4,7 +4,14 @@ export { mulberry32, createRng } from './rng.ts';
 export type { Rng, SeededRng } from './rng.ts';
 
 export type * from './schema.ts';
-export { parseSettings, DEFAULT_SETTINGS, SettingsSchema } from './settings.ts';
+export {
+  parseSettings,
+  DEFAULT_SETTINGS,
+  SettingsSchema,
+  tileAspect,
+  promptImageSize,
+  IMAGE_SIZE,
+} from './settings.ts';
 export * from './settings-help.ts';
 export * from './project-file.ts';
 export type { Settings, SettingsInput } from './settings.ts';

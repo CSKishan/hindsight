@@ -166,6 +166,29 @@ test("director's view: click seeks, drag swaps and pins", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('changing the tile shape lays the board out again and clears the pins', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openRing(page);
+  const point = (k: number) =>
+    page.evaluate(
+      (i) => (window as unknown as { __hindsight: Debug }).__hindsight.directorPoint(i)!,
+      k,
+    );
+  const a = await point(9);
+  const b = await point(11);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+  await page.mouse.move(b.x, b.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.getByTestId('pins').getByRole('listitem')).toHaveCount(2);
+
+  await page.getByLabel('Tile shape').selectOption('9:16');
+  await expect(page.getByRole('status')).toHaveText(/tiles are now 9:16.*2 pins were cleared/);
+  await expect(page.getByTestId('pins')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('visibility modes change what the viewer shows', async ({ page }) => {
   await openRing(page, '&t=30');
   await drawnAt(page, 30);

@@ -72,6 +72,7 @@ Hover over a setting to see what it does. **Help** (in the sidebar and the heade
 ## Step 4: Layout and path
 
 - **Tiles:** there is exactly one tile per beat, in the shape of the logo.
+- **Tile shape:** **Follow the video** (the default) makes the tiles, and the images you generate, wide 16:9 for a 16:9 video and tall 9:16 for a 9:16 video, so a Short's scenes fill the phone screen. Pick **Wide 16:9** or **Tall 9:16** to keep one shape whatever the video format. Choose the video format (step 8 or 9) before you export the prompts.
 - **Legibility:** how well the tiles trace the logo. Below the warning level, the logo will be hard to read at the reveal: use fewer beats or a bolder logo. The panel also says how wide each tile is at the reveal in 1080p.
 - **Acts come from:**
   - **Logo colours:** each colour region is one act, in clockwise order from 12 o'clock. The panel lists how many beats each act gets ("Act 1: 13 beats"). Write the script to fit, or reorder the acts with the arrows.
@@ -90,7 +91,7 @@ Hover over a setting to see what it does. **Help** (in the sidebar and the heade
      To import a batch for beats 37 onward, set **Start at beat**.
 3. Review the filmstrip:
    - **Badges** show how each image was placed and how sure Hindsight is: name, prompt, counter, time or manual, with high, medium or low confidence.
-   - **Flags:** _tie_ (file times too close to be sure of the order), _duplicate_ (same file as another), _unclear_ (prompt matched no beat clearly), _will be cropped_ (not 16:9).
+   - **Flags:** _tie_ (file times too close to be sure of the order), _duplicate_ (same file as another), _unclear_ (prompt matched no beat clearly), _will be cropped_ (not the tile shape, 16:9 or 9:16).
    - **Gaps** are beats without an image, with a dashed red border.
 4. Fix anything:
    - Drag an image onto a beat; dragging between beats swaps them.

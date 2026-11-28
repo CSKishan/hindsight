@@ -6,7 +6,7 @@ import {
   parseProfile,
   profileJson,
 } from '@hindsight/core';
-import { useStudio } from './store.ts';
+import { settingsUpdate, useStudio } from './store.ts';
 
 export function currentProfile(name?: string, description?: string): ChannelProfile {
   const s = useStudio.getState();
@@ -29,7 +29,7 @@ export function applyProfile(p: ChannelProfile): string {
     ...styles,
   ];
   useStudio.setState({
-    settings,
+    ...settingsUpdate(s, settings),
     customStyles,
     ...(p.styleBlock !== undefined ? { styleBlock: p.styleBlock } : {}),
   });

@@ -3,7 +3,7 @@
  * travelled path solid and the path ahead dashed, the camera rectangle, act badges, pin locks and
  * long-move flags. Styling follows the reference mockup. Also used for the slot map PNG (M6).
  */
-import { cameraAt, type Tile } from '@hindsight/core';
+import { cameraAt, moveUnit, type Tile } from '@hindsight/core';
 import { sceneFor } from './scene.ts';
 import type { Derived, RenderContext, RenderProject } from './types.ts';
 import { fontStack, INK, MOCKUP_TILE_W, rgba, roundRect } from './util.ts';
@@ -148,7 +148,7 @@ export function renderDirector(
     ctx.setLineDash([]);
 
     // Long-move flags: moves longer than path.maxMove pitches.
-    const limit = settings.path.maxMove * derived.layout.pitchX;
+    const limit = settings.path.maxMove * moveUnit(derived.layout);
     ctx.strokeStyle = '#e0523f';
     ctx.fillStyle = '#e0523f';
     for (let k = 1; k < scene.tiles.length; k++) {

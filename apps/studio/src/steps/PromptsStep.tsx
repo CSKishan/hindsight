@@ -16,7 +16,7 @@ import { DEMO_STYLE_BLOCK } from '../samples.ts';
 import { useStudio } from '../store.ts';
 
 const PLACEHOLDERS =
-  '{style} {medium} {look} {scene} {text} {label} {act} {act_colour_hex} {act_colour_name} {number} {notes}';
+  '{style} {medium} {look} {scene} {text} {label} {act} {act_colour_hex} {act_colour_name} {number} {notes} {composition}';
 
 /** Step 2 (SPEC §5, §8.5): image style, template, per-beat preview, scenes, prompt exports. */
 export function PromptsStep({ result }: { result: DeriveResult }) {

@@ -54,6 +54,12 @@ Before recording anything, run **check_script** (or load the script in the Studi
 
 Then export **tts.txt**: exactly what the voice tool should read, with labels, notes and markup removed, so the timings line up with the beats.
 
+## Pacing: room to breathe
+
+- **One idea per beat**, in one or two short sentences. Join the beats with small words ("So", "But", "Now") so each one leads to the next, and the story reads as one thought from the first beat to the last.
+- **Give every sentence a clear break.** `tts.txt` has one blank line between beats and an extra blank line between acts, so a voice tool can turn them into pauses (about 0.7 s after a beat and 1.4 s between acts). A voice read with no pauses feels rushed even when each line is short.
+- **Don't cut a story to hit a length.** `check_script` reports an estimated length so you know what you have; it is not a limit. Write what the story needs.
+
 ## Scenes: what each image shows
 
 Each beat gets a **scene**: a description of the picture, written so that any image style can draw it. The style (photo, painting, comic…) is added separately, so switching styles never means rewriting scenes.
@@ -133,10 +139,10 @@ The Studio shows the same samples as cards in the Prompts step (**View** opens t
 
 ## Generating with Krea 2 Turbo in ComfyUI
 
-Export **prompts.jsonl** (and **prompts.md**, a readable brief to review first). Each line carries `prompt`, `filename_prefix` (`beat_037`), `seed` (fixed per beat, so a re-run gives the same image), and `width`/`height` (2048×1152 by default). Suggested sampler settings for Krea 2 Turbo:
+Export **prompts.jsonl** (and **prompts.md**, a readable brief to review first). Each line carries `prompt`, `filename_prefix` (`beat_037`), `seed` (fixed per beat, so a re-run gives the same image), and `aspect` and `width`/`height` (2048×1152 for a 16:9 video, 1152×2048 for a 9:16 video such as a Short: the tile and the image shape follow the video format). Suggested sampler settings for Krea 2 Turbo:
 
 - 8 steps, CFG 1.0 (not 0), no negative prompt (it has no effect at CFG 1).
 - Euler sampler with the simple scheduler (the samples above), or beta; ComfyUI's Krea 2 Turbo template works as it is, with the text encoder (`qwen3vl_4b`, type `krea2`) and the Qwen image VAE.
-- Generate at the full 2048×1152 rather than upscaling from 1024.
+- Generate at the full 2048×1152 (or 1152×2048 for a vertical video) rather than upscaling from 1024.
 
 If an image comes out wrong on several seeds, fix the scene; if only on one, use **New seeds** (or `set_image_style` with `new_seeds`) and re-run that beat. The batch script in the [pipeline guide](pipeline.md#example-a-comfyui-batch-from-promptsjsonl) sets the prompt, seed, size and file name for each beat, so the images place themselves when you add the folder.

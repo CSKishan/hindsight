@@ -15,6 +15,7 @@ import {
   IMAGE_STYLES,
   PRESETS,
   type SubtitleStyle,
+  tileAspect,
   toAss,
   toSrt,
   toVtt,
@@ -208,7 +209,14 @@ async function exportVideo(opts: {
     opts.start !== undefined || opts.end !== undefined
       ? { start: opts.start ?? 0, end: opts.end ?? Number.MAX_SAFE_INTEGER }
       : 'full';
+  const before = tileAspect(st().settings);
   st().setSettings({ export: patch });
+  const after = tileAspect(st().settings);
+  // The tiles follow the video format, so rendering at another aspect lays the board out again.
+  const notice =
+    before !== after
+      ? `The tiles changed from ${before} to ${after} for this video, so it uses a different layout and camera path from the ${before} preview, and images that are not ${after} are cropped.`
+      : null;
   await settle();
   if (!live.result?.derived) throw new Error(live.result?.error ?? 'Add beats and a logo first.');
   const range = exportRange();
@@ -223,6 +231,7 @@ async function exportVideo(opts: {
         seconds: s.seconds,
         sound: s.audio,
         range,
+        ...(notice ? { notice } : {}),
       };
     if (s.state === 'error') throw new Error(s.message);
     if (s.state === 'idle') throw new Error('The export was cancelled.');

@@ -78,6 +78,11 @@ export const LayoutSettings = z
     brickOffset: z.union([z.literal(0), z.literal(0.5)]).default(0.5),
     minCoverage: num(0.35, 0.1, 0.9),
     legibilityWarn: num(0.65, 0.3, 0.95),
+    /**
+     * The shape of every tile and image. 'auto' follows the video format (export.aspect), so a
+     * 9:16 video gets tall tiles and tall images; '16:9' or '9:16' pins it.
+     */
+    tileShape: z.enum(['auto', '16:9', '9:16']).default('auto'),
   })
   .prefault({});
 
@@ -213,6 +218,32 @@ export const SettingsSchema = z.object({
 
 export type Settings = z.infer<typeof SettingsSchema>;
 export type SettingsInput = z.input<typeof SettingsSchema>;
+
+/** The shape of each tile and image: the layout setting, or the video format when it is 'auto'. */
+export function tileAspect(s: {
+  layout: { tileShape: 'auto' | '16:9' | '9:16' };
+  export: { aspect: '16:9' | '9:16' };
+}): '16:9' | '9:16' {
+  return s.layout.tileShape === 'auto' ? s.export.aspect : s.layout.tileShape;
+}
+
+/** The image size Krea 2 suggests per shape (about 2.4 megapixels). */
+export const IMAGE_SIZE = {
+  '16:9': { width: 2048, height: 1152 },
+  '9:16': { width: 1152, height: 2048 },
+} as const;
+
+/**
+ * The size suggested to the image generator: the project's own size when it was changed from the
+ * default 2048×1152, otherwise the default for the tile shape.
+ */
+export function promptImageSize(
+  prompts: { width: number; height: number },
+  shape: '16:9' | '9:16',
+): { width: number; height: number } {
+  const custom = prompts.width !== 2048 || prompts.height !== 1152;
+  return custom ? { width: prompts.width, height: prompts.height } : { ...IMAGE_SIZE[shape] };
+}
 
 /** Validates and fills defaults. Throws a ZodError on invalid values. */
 export function parseSettings(input: unknown = {}): Settings {
