@@ -8,7 +8,7 @@ Hindsight turns a logo into a hidden storyboard for narrated videos. Each beat o
 
 You can use Hindsight three ways:
 
-- **The Studio**, a web app: hosted on Vercel (see [Deploying](#deploying)), or run locally with `pnpm dev`.
+- **The Studio**, a web app: open it at <https://studio-pink-chi-36.vercel.app>, or run it locally with `pnpm dev`.
 - **Claude**, through the [MCP server](#make-videos-from-claude-mcp): ask for a video in plain words.
 - **The command-line tool**, for the text steps.
 
@@ -102,15 +102,15 @@ For the end-to-end tests, run `pnpm --filter @hindsight/studio exec playwright i
 
 ## Deploying
 
-The Studio is a static site. `vercel.json` configures Vercel to build it from this repository:
+The Studio is a static site, live at <https://studio-pink-chi-36.vercel.app> and redeployed by Vercel on every push to `main`. Two `vercel.json` files configure the build, so the project's Root Directory can be either the repository root or `apps/studio` (Vercel reads `vercel.json` only from the Root Directory):
 
-- install with `pnpm install --frozen-lockfile`;
-- build with `pnpm --filter @hindsight/studio build`;
-- serve `apps/studio/dist`, with long-term caching for hashed assets.
+- install with `pnpm install --frozen-lockfile` (from either folder, pnpm installs the whole workspace);
+- build the Studio (`pnpm --filter @hindsight/studio build` from the root, `pnpm run build` from `apps/studio`);
+- serve its `dist` folder, with long-term caching for hashed assets.
 
 To deploy your own copy:
 
-1. Import the repository in Vercel. Leave the framework preset at "Other"; `vercel.json` sets the rest.
+1. Import the repository in Vercel. Set the Root Directory to `apps/studio` (or leave it at the root) and leave the framework preset at "Other"; `vercel.json` sets the rest, overriding the build settings in the dashboard.
 2. Use Node 22 or later (Project Settings → General → Node.js Version).
 3. Add the environment variable `ENABLE_EXPERIMENTAL_COREPACK=1`, so Vercel uses the pnpm version pinned in `package.json`.
 

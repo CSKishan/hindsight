@@ -84,7 +84,7 @@ samples/           shapes/, demo/ (script.md, timings, SRT, truth), images/ (3 n
 docs/              guide.md (user guide), mcp.md, pipeline.md, formats.md, decisions.md, reveal.gif
                      (pnpm --filter @hindsight/studio gif), KICKOFF.md
 reference/         the two HTML references (never edited)
-.github/workflows/ ci.yml (lint → e2e → a11y → MCP e2e); ISSUE_TEMPLATE/. The Studio deploys on Vercel (vercel.json).
+.github/workflows/ ci.yml (lint → e2e → a11y → MCP e2e); ISSUE_TEMPLATE/. The Studio deploys on Vercel (vercel.json at the root and in apps/studio).
 ```
 
 ## Test approach
@@ -98,4 +98,4 @@ reference/         the two HTML references (never edited)
 
 ## Repo
 
-- GitHub: `CSKishan/hindsight` (public). The Studio is deployed on Vercel from `main` (`vercel.json`); GitHub Pages is no longer used.
+- GitHub: `CSKishan/hindsight` (public). The Studio is deployed on Vercel from `main` at https://studio-pink-chi-36.vercel.app. The Vercel project's Root Directory is `apps/studio`, so `apps/studio/vercel.json` is the one that applies (the root `vercel.json` covers a project rooted at the repo). GitHub Pages is no longer used.

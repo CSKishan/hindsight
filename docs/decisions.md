@@ -515,3 +515,9 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 - **Routes:** Hashes (`#help/guide/step-5-images`), so sections can be linked and Back and Forward work. Links between guides stay in the app; other repository links open on GitHub. Each step's "How to use this step" links to its section. Keyboard shortcuts pause while Help is open.
 - **Reason:** One source of truth: the guides on GitHub and in the app are the same files, so they can't drift. A Markdown library would be a dependency for a few hundred lines of known content.
 - **Accessibility:** Lighthouse covers `#help/guide` and `#help/mcp` too, and both score 100. Links in the guides use #1d5fc4 (6:1 on white); the act blue was 4:1.
+
+### 2026-11-28: A vercel.json in apps/studio as well
+
+- **Decision:** Added `apps/studio/vercel.json` next to the root one. Its commands run from `apps/studio`: `pnpm install --frozen-lockfile`, `pnpm run build`, output `dist`.
+- **Reason:** The Vercel project ("studio") has its Root Directory set to `apps/studio`, and Vercel reads `vercel.json` only from the Root Directory. The root file was ignored and builds failed with "No Output Directory named dist found". With a file in each place, the deploy works whichever Root Directory a project uses.
+- **Alternatives:** Ask for the Root Directory to be changed to the repository root (a dashboard setting outside the repo, easy to undo by accident), or keep only the `apps/studio` file (breaks imports that use the root).

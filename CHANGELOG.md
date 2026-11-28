@@ -11,7 +11,7 @@ All notable changes to Hindsight. The format follows [Keep a Changelog](https://
 - **Help section in the Studio:** the guides, with search and a table of contents, under Help in the sidebar and header. Sections can be linked (`#help/guide/step-5-images`).
 - A "How to use this step" panel on every step, linking to its Help section.
 - **New logo:** an "H" of brick-laid tiles with the camera's tile lit, in the header and as the favicon.
-- **`vercel.json`** for deploying the Studio on Vercel.
+- **`vercel.json`** (at the root and in `apps/studio`) for deploying the Studio on Vercel, live at <https://studio-pink-chi-36.vercel.app>.
 
 ### Removed
 
