@@ -94,6 +94,26 @@ test('a 5-second 720p range export has the right duration and frames, matching r
   expect(errors).toEqual([]);
 });
 
+test('the Bitrate setting is honoured', async ({ page }) => {
+  // An earlier bug passed the bitrate as a quality factor: a 1 Mbps setting came out near 9 Mbps (about 50 Mbps at 1080p).
+  test.setTimeout(60_000);
+  const errors = trackErrors(page);
+  await open(page, '&t=10');
+  await page.getByLabel('Resolution').selectOption('720p');
+  await page.getByLabel('Frame rate').selectOption('30');
+  await page.getByLabel('Bitrate').fill('1');
+  const file = await exportRange(page, 10, 12);
+  await file;
+  const info = (await dbg<Inspection>(page, 'inspectExport', {
+    start: 10,
+    fps: 30,
+    frames: [0],
+    subtitles: false,
+  }))!;
+  expect((info.size * 8) / info.duration / 1e6).toBeLessThan(2);
+  expect(errors).toEqual([]);
+});
+
 test('9:16 exports at the vertical size and the chosen frame rate', async ({ page }) => {
   test.setTimeout(90_000);
   await open(page, '&aspect=9:16&t=4');

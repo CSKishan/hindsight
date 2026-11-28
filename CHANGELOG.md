@@ -29,6 +29,10 @@ All notable changes to Hindsight. The format follows [Keep a Changelog](https://
 
 - GitHub Pages deployment (the workflow and the site). The Studio deploys on Vercel.
 
+### Fixed
+
+- **Video bitrate:** the Bitrate setting (and the 192 kbps audio) was handed to the encoder as a relative quality factor, so exports came out near maximum quality whatever was chosen: an 80 s, 1080p Short was 651 MB at 8 Mbps. The setting is now honoured (the same Short is 64 MB), and a test checks it.
+
 ## [1.0.0] - 2026-11-28
 
 The first release: the Studio on GitHub Pages, and the CLI built from source.
