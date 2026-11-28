@@ -32,6 +32,7 @@ export * from './subtitles/presets.ts';
 export * from './subtitles/chunk.ts';
 export * from './subtitles/formats.ts';
 export * from './subtitles/options.ts';
+export * from './subtitles/style-schema.ts';
 
 export * from './images/sha1.ts';
 export * from './images/metadata.ts';

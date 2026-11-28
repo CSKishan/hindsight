@@ -11,6 +11,7 @@ import {
   getPreset,
   resolveStyle,
   type SubtitleCue,
+  type SubtitleStyle,
   tileVisibility,
 } from '@hindsight/core';
 import { cueAt, type Scene, sceneFor } from './scene.ts';
@@ -109,22 +110,26 @@ export function renderFrame(
   return { camera: cam, drawn, cue };
 }
 
-const styleCache = new WeakMap<object, Map<string, ResolvedStyle | null>>();
+const NO_STYLES: readonly SubtitleStyle[] = [];
+const styleCache = new WeakMap<object, WeakMap<object, Map<string, ResolvedStyle | null>>>();
 
-/**
- * The active style for the aspect. M4 renders line-based styles; word-mode presets (Pop words)
- * fall back to Clean pill until M5.
- */
+/** The active style for the aspect: a preset or one of the project's custom styles. */
 function subtitleStyle(project: RenderProject, aspect: '16:9' | '9:16'): ResolvedStyle | null {
-  let m = styleCache.get(project.settings);
+  const styles = project.styles ?? NO_STYLES;
+  let bySettings = styleCache.get(project.settings);
+  if (!bySettings) {
+    bySettings = new WeakMap();
+    styleCache.set(project.settings, bySettings);
+  }
+  let m = bySettings.get(styles);
   if (!m) {
     m = new Map();
-    styleCache.set(project.settings, m);
+    bySettings.set(styles, m);
   }
   const hit = m.get(aspect);
   if (hit !== undefined) return hit;
-  let style = resolveActiveStyle(project.settings, aspect) ?? null;
-  if (!style || style.mode === 'words') {
+  let style = resolveActiveStyle(project.settings, aspect, undefined, styles) ?? null;
+  if (!style) {
     const pill = getPreset('clean-pill');
     style = pill ? resolveStyle(pill, aspect, 42) : null;
   }

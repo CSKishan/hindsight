@@ -1,13 +1,20 @@
 /** Studio state (zustand). Derived data is computed from this by derive.ts. */
 import {
+  type Act,
+  type Beat,
   DEFAULT_SETTINGS,
+  type ImageRef,
+  type OrderReport,
+  type ParsedScript,
   type Pin,
+  type ReimportPlan,
   type RgbaImage,
   type Settings,
   SettingsSchema,
+  type SubtitleStyle,
+  type WordTiming,
 } from '@hindsight/core';
 import { create } from 'zustand';
-import type { BeatsSource } from './derive.ts';
 
 export type StepId =
   | 'script'
@@ -29,6 +36,35 @@ export interface LogoState {
   backgroundHex?: string;
 }
 
+export interface ScriptState {
+  /** "script.md", "beats.csv", or "Placeholder beats". */
+  name: string;
+  kind: 'script' | 'sheet' | 'placeholder';
+  title?: string;
+  /** Extra beat-sheet columns to keep on export. */
+  extraColumns?: string[];
+}
+
+export interface TimingState {
+  fileName: string;
+  source: 'words' | 'cues';
+  /** Timed words from the file (cue words are interpolated by character). */
+  words: WordTiming[];
+  notices: string[];
+}
+
+export interface AudioState {
+  fileName: string;
+  url: string;
+  duration: number;
+}
+
+export interface PendingReimport {
+  fileName: string;
+  parsed: ParsedScript;
+  plan: ReimportPlan;
+}
+
 export type SettingsPatch = { [G in keyof Settings]?: Partial<Settings[G]> };
 
 export interface StudioState {
@@ -36,7 +72,22 @@ export interface StudioState {
   logo: LogoState | null;
   logoBusy: boolean;
   logoError: string | null;
-  beatsSource: BeatsSource | null;
+  script: ScriptState | null;
+  /** Beats and acts in script order (the project's own). */
+  beats: Beat[];
+  acts: Act[];
+  styleBlock: string;
+  images: ImageRef[];
+  /** The last import's report (ties, duplicates, ambiguous prompt matches). */
+  imageReport: OrderReport | null;
+  /** Bumps when image bitmaps finish decoding, so canvases redraw. */
+  assetsVersion: number;
+  timing: TimingState | null;
+  audio: AudioState | null;
+  customStyles: SubtitleStyle[];
+  userFonts: Array<{ family: string; fileName: string }>;
+  showSafeArea: boolean;
+  reimport: PendingReimport | null;
   settings: Settings;
   seed: number;
   pins: Pin[];
@@ -58,7 +109,6 @@ export interface StudioActions {
   setLogo(logo: LogoState | null): void;
   setLogoBusy(busy: boolean, error?: string | null): void;
   setBackground(hex: string | undefined): void;
-  setBeatsSource(source: BeatsSource | null): void;
   setSeed(seed: number): void;
   replan(): void;
   setPins(pins: Pin[]): void;
@@ -101,7 +151,19 @@ export const useStudio = create<StudioState & StudioActions>((set, get) => ({
   logo: null,
   logoBusy: false,
   logoError: null,
-  beatsSource: null,
+  script: null,
+  beats: [],
+  acts: [],
+  styleBlock: '',
+  images: [],
+  imageReport: null,
+  assetsVersion: 0,
+  timing: null,
+  audio: null,
+  customStyles: [],
+  userFonts: [],
+  showSafeArea: false,
+  reimport: null,
   settings: DEFAULT_SETTINGS,
   seed: randomSeed(),
   pins: [],
@@ -130,7 +192,6 @@ export const useStudio = create<StudioState & StudioActions>((set, get) => ({
     else delete next.backgroundHex;
     set({ logo: next });
   },
-  setBeatsSource: (beatsSource) => set({ beatsSource, pins: [], t: 0, actColours: {} }),
   setSeed: (seed) => set({ seed }),
   replan: () => set({ seed: randomSeed() }),
   setPins: (pins) => set({ pins }),

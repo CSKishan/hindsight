@@ -280,7 +280,7 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 
 ### 2026-11-28: OFL fonts are the one shipped licence exception
 
-- **Decision:** DM Sans and IBM Plex Mono ship through the `@fontsource/*` packages (OFL-1.1). The licence check allows OFL-1.1 for `@fontsource/*` packages only. The Studio build emits the font licences as `fonts/LICENSES.txt`, linked from the footer. The other five fonts in SPEC §12.4 come with the subtitle presets in M5.
+- **Decision:** All seven fonts of SPEC §12.4 (DM Sans, Inter, Montserrat, Bebas Neue, Archivo Black, Lora and IBM Plex Mono) ship through the `@fontsource/*` packages (OFL-1.1). The licence check allows OFL-1.1 for `@fontsource/*` packages only. The Studio build emits the font licences as `fonts/LICENSES.txt`, linked from the footer. DM Sans and IBM Plex Mono came in M4, the other five in M5.
 - **Reason:** SPEC §12.4 and §20 require bundled, self-hosted OFL fonts, but the dependency rule allows only MIT, Apache, BSD and ISC. **Approved by the owner on 2026-11-28.**
 - **Alternatives:** Committing the font files by hand (same licence, no updates); system fonts (the look and the reveal golden would depend on the machine).
 
@@ -335,3 +335,62 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 
 - **Measured:** With the H sample at N = 300 on a 1920×1080 canvas, renderFrame takes 1.8 ms median during holds and moves, 3.5 ms median and 8.2 ms at the 95th percentile during the pull-back, and 3.8 ms at the reveal. That leaves room for 60 fps (SPEC §16). Images (M5) will add decode and mip costs.
 - **What made it fit:** The dot pattern, placeholder text only when readable, wrapped lines cached per beat, and one blended fill per placeholder tile.
+
+## M5: Script, prompts, images, voiceover and subtitles in the Studio
+
+### 2026-11-28: Project state replaces the M4 beat source
+
+- **Decision:** Beats and acts are now project state (script order), edited by step 1 (import, split, merge, re-import, numbering) and step 2 (scene and prompt override). Images, the timing file, the voiceover and custom styles are project state too. `derive.ts` adds memoised stages for alignment, timed beats, cues and prompts.
+- **Times:** One stage gives every beat its time: aligned times when a timing file is loaded, otherwise estimates or fixed holds. Path planning reads the untimed beats, so loading a timing file never re-plans the path.
+- **Subtitle cues:** Computed from the timed beats in script order, so subtitles export without a logo.
+
+### 2026-11-28: Script step details
+
+- **Re-import:** The first real script replaces placeholder beats directly. Any later script is diffed and waits for Apply (a list of changed, added and removed beats). Images of removed beats go to the Unassigned tray, and their pins are dropped.
+- **Beat sheet import:** With a script loaded, `beats.csv` reads `scene`, `prompt` and `image_file` into the beats, matching by id, else by number. Without one, the sheet becomes the beats.
+- **Duration warnings:** Shown inline. A beat that holds too long gets **Split**, one that flashes by gets **Merge with next**.
+- **Numbering:** Numbering switches to frozen the first time images arrive (SPEC §8.3), with a notice. "Renumber all" asks for confirmation in the page.
+- **Exports:** The `beats.csv` export fills `start` and `end` only when a timing file exists (SPEC §8.4), plus `image_file` and `tile_id`.
+
+### 2026-11-28: Images step details
+
+- **Worker:** Files are read off the main thread by a pool of up to four workers. Each worker computes the SHA-1 (Web Crypto), reads the size and PNG text chunks (core) and decodes 512 px and 128 px mips as ImageBitmaps. Smaller images keep their own size as the only level. The full-size decode waits for export (M6).
+- **Speed:** 30 PNGs at 1920×1080 (57 MB) were read in 0.27 s, about 109 images/s against the 10/s budget.
+- **Batches:** A batch is ordered with `orderImages` against the composed prompts. Beats that already have an image are skipped by the sequential modes (`occupied`). An image that lands on an occupied beat replaces its image, which goes into the new one's history.
+- **Review:** Each beat shows its ordering mode and confidence as a badge, plus flags: time ties, duplicates (same SHA-1), unclear prompt matches and "will be cropped" (outside 16:9 ±3%). The summary also counts gaps and the tray, and says when the image count doesn't match the beat count.
+- **Edits:** Drag an image onto a beat to assign it; dragging from another beat swaps the two. Drop a file on a beat, or use its replace button, to replace its image, with the old one kept in history and restorable. There are also shift right and shift left from a beat, send to tray, and a "Place on beat" menu on tray images for keyboard users. Manual edits mark the image `manual · high`.
+- **Exports:** `mapping.csv` and the renamed set (`beat_037.png` …) as a zip, built with fflate (MIT, already used by core). The originals are never touched.
+
+### 2026-11-28: The voiceover drives the clock
+
+- **Decision:** With a voiceover loaded, each animation frame reads `audio.currentTime` once, stores it and draws both canvases with it in the same frame. When not playing, store changes redraw as before. After the audio ends (the reveal), the wall clock carries on from there.
+- **Test:** The e2e test plays 5 minutes of audio at 16×. All 1,184 frames took their time from the audio, the audio clock moved by 0 while a frame was being drawn, and the drawn time never led the audio.
+- **Speed:** The speed buttons set `playbackRate`.
+
+### 2026-11-28: Subtitle rendering (all presets)
+
+- **Words:** The renderer lays out each cue word by word (with `cue.words` for timing), which gives karaoke (the current word in the highlight colour, words to come at `futureOpacity`), sweep (`wordFill`), typewriter (characters typed in sync, with a blinking caret block) and word-by-word.
+- **Typewriter box:** The box keeps the full cue's size while characters appear, so it doesn't grow as text is typed. The reference lets its box grow; a steady box reads better on video.
+- **Layout:** The label chip shows on a beat's first cue only, inline or above (Lower third), as in the reference. The act stripe takes 0.28 em plus 0.35 em of extra left padding.
+- **Stroke:** Stroke width is in px at 1080p, drawn as a centred stroke under the fill (outer edge = width), matching the reference's 16-direction text-shadow outline.
+- **Shadows:** Several shadows are allowed; `em` lengths scale with the font size, `px` with the frame height.
+- **Safe area:** Text is kept inside the style's safe area: a 5% margin for `youtube16x9`; away from the bottom 20% and the right 15% for `shorts9x16`.
+- **Guide:** The Studio draws the safe-area guide as an overlay on the viewer, never into the video. Hatched for Shorts and dashed title-safe for 16:9, as in the reference.
+
+### 2026-11-28: Custom styles save in this browser
+
+- **Decision:** Changing any setting of a preset makes "Custom (based on X)", which becomes the active style for that aspect. Custom styles can be named, deleted, exported as JSON and imported (validated by a Zod schema in core). They are saved to `localStorage`, so they survive a reload.
+- **Reason:** M5 must show that "a custom style saves and reloads", while project autosave is M7. `localStorage` gives a small per-browser style library; JSON export carries a style to another browser. In M7 the styles also go into the project file.
+- **Import:** Missing required keys take Clean pill's values, and optional keys stay unset. An id that clashes with a preset or an existing style gets a new one.
+- **User fonts:** TTF, OTF and WOFF2 files register through the FontFace API under their file name. Storing them in the project comes in M7.
+- **Fonts before drawing:** When the active style changes, its font faces load before the canvases redraw.
+
+### 2026-11-28: Subtitle golden frames
+
+- **Decision:** There are 14 goldens: 7 presets × 2 aspects (`apps/studio/e2e/__screenshots__/m5.spec.ts/`). Each comes from `renderFrame` on an OffscreenCanvas at 960×540 or 540×960. The scene is the demo with the quadrants logo and word timings, at 2.2 s into beat 1, which has the 1871 label. They use the same one-golden-for-every-platform tolerance as the M4 reveal.
+
+### 2026-11-28: Smaller choices
+
+- **Prompts step:** It has a button for the sample style block, plus a per-beat scene and override editor next to the live preview. Composed prompts update as you type.
+- **Voiceover step:** Clicking an unmatched passage jumps to its beat. Timing-file fixes (SRT clean-up) show in a dismissible notice.
+- **Bundle:** About 580 kB (180 kB gzipped) in one chunk, plus the image worker. The warning limit is raised rather than splitting a single offline page.

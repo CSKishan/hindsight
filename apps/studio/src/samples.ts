@@ -3,6 +3,9 @@
  * which decode to the same pixels everywhere, so the Studio's layout matches core's tests.
  */
 import demoScript from '../../../samples/demo/script.md?raw';
+import demoSrt from '../../../samples/demo/subs.srt?raw';
+import demoWords from '../../../samples/demo/timings.words.json?raw';
+import styleBlock from '../../../samples/style-blocks/mid-century-flat.txt?raw';
 
 const pngs = import.meta.glob('../../../samples/shapes/*.png', {
   query: '?url',
@@ -31,6 +34,11 @@ export const SAMPLE_SHAPES: SampleShape[] = Object.keys(NAMES).map((id) => {
 });
 
 export const DEMO_SCRIPT = { name: 'The Lamp at Gull Point', text: demoScript };
+export const DEMO_STYLE_BLOCK = styleBlock.trim();
+export const DEMO_TIMINGS = {
+  words: { name: 'timings.words.json', text: demoWords },
+  srt: { name: 'subs.srt', text: demoSrt },
+};
 
 /** The mockup's act colours, used for the ring sample's placeholder acts. */
 export const MOCKUP_ACT_COLOURS = ['#e0523f', '#f0b429', '#2fa36b', '#3b7de0'];

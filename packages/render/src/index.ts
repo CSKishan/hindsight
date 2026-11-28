@@ -20,7 +20,14 @@ export {
   type DirectorOptions,
   type DirectorTransform,
 } from './director.ts';
-export { drawSubtitle, lineRuns, parseShadow } from './subtitles.ts';
+export {
+  cueTokens,
+  drawSubtitle,
+  lineRuns,
+  parseShadow,
+  parseShadows,
+  safeRect,
+} from './subtitles.ts';
 export { PLACEHOLDER_CHARS } from './tiles.ts';
 export { pickMip, coverRect } from './mips.ts';
 export { sceneFor, cueAt } from './scene.ts';

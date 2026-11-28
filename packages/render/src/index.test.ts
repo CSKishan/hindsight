@@ -1,4 +1,8 @@
 import {
+  getPreset,
+  PRESETS,
+  resolveStyle,
+  type SubtitleCue,
   buildBeats,
   buildTimeline,
   chunkSubtitles,
@@ -17,6 +21,8 @@ import { describe, expect, it } from 'vitest';
 import {
   coverRect,
   type Derived,
+  drawSubtitle,
+  parseShadows,
   hexToRgb,
   directorTransform,
   hitTestDirector,
@@ -271,14 +277,7 @@ describe('render', () => {
   });
 
   it('splits cue lines into emphasis runs and parses shadows', () => {
-    const runs = lineRuns({
-      id: 1,
-      beatId: 'b',
-      start: 0,
-      end: 1,
-      lines: ['a big lens', 'on top'],
-      emphasis: [[6, 10]],
-    });
+    const runs = lineRuns({ lines: ['a big lens', 'on top'], emphasis: [[6, 10]] });
     expect(runs).toEqual([
       [
         { text: 'a big ', emph: false },
@@ -292,6 +291,114 @@ describe('render', () => {
       y: 2,
       blur: 10,
       colour: 'rgba(0,0,0,.55)',
+    });
+  });
+
+  describe('subtitle presets (M5)', () => {
+    const cue: SubtitleCue = {
+      id: 1,
+      beatId: 'b',
+      start: 10,
+      end: 13,
+      lines: ['the lens was as tall', 'as a man'],
+      emphasis: [[4, 8]],
+      label: '1871',
+      words: ['the', 'lens', 'was', 'as', 'tall', 'as', 'a', 'man'].map((text, i) => ({
+        text,
+        start: 10 + i * 0.3,
+        end: 10.25 + i * 0.3,
+      })),
+    };
+    const draw = (id: string, aspect: '16:9' | '9:16', t: number, showLabel = true) => {
+      const m = mockContext();
+      const W = aspect === '16:9' ? 1920 : 1080;
+      const H = aspect === '16:9' ? 1080 : 1920;
+      drawSubtitle(m.ctx, cue, resolveStyle(getPreset(id)!, aspect), {
+        width: W,
+        height: H,
+        t,
+        opacity: 1,
+        actColour: '#2fa36b',
+        showLabel,
+      });
+      return { ...m, W, H };
+    };
+    const filled = (m: ReturnType<typeof mockContext>) =>
+      m.calls.filter((c) => c.op === 'fillText').map((c) => String(c.args[0]));
+
+    for (const p of PRESETS)
+      for (const aspect of ['16:9', '9:16'] as const)
+        it(`${p.name} draws its words at ${aspect}`, () => {
+          const m = draw(p.id, aspect, 12.9);
+          const words = filled(m);
+          const want = p.case === 'upper' ? 'LENS' : 'lens';
+          expect(words).toContain(want);
+          // Text stays inside the frame and, for Shorts, out of the area the Shorts UI covers.
+          for (const c of m.calls.filter((k) => k.op === 'fillText')) {
+            const [, x, y] = c.args as [string, number, number];
+            expect(x).toBeGreaterThanOrEqual(0);
+            expect(y).toBeLessThanOrEqual(m.H);
+            if (p.safeArea === 'shorts9x16' && aspect === '9:16')
+              expect(y).toBeLessThanOrEqual(0.8 * m.H);
+          }
+        });
+
+    it('karaoke lights the current word in the act colour and dims words to come', () => {
+      const m = mockContext();
+      const fills: Array<[string, unknown, number]> = [];
+      const proxy = new Proxy(m.ctx, {
+        get(target, prop) {
+          if (prop === 'fillText')
+            return (text: string) =>
+              fills.push([
+                text,
+                Reflect.get(target, 'fillStyle'),
+                Number(Reflect.get(target, 'globalAlpha')),
+              ]);
+          return Reflect.get(target, prop);
+        },
+      });
+      drawSubtitle(proxy, cue, resolveStyle(getPreset('karaoke')!, '16:9'), {
+        width: 1920,
+        height: 1080,
+        t: 10.4, // "lens" is being spoken
+        opacity: 1,
+        actColour: '#2fa36b',
+        showLabel: false,
+      });
+      expect(fills.find((f) => f[0] === 'lens')![1]).toBe('#2fa36b');
+      expect(fills.find((f) => f[0] === 'the')![1]).toBe('#ffffff');
+      expect(fills.find((f) => f[0] === 'man')![2]).toBeCloseTo(0.55, 9);
+    });
+
+    it('typewriter types words in sync and shows a caret', () => {
+      const m = draw('typewriter', '16:9', 10.42);
+      const words = filled(m);
+      expect(words).toContain('the');
+      expect(words.some((w) => w.length < 4 && 'lens'.startsWith(w))).toBe(true);
+      expect(words).not.toContain('man');
+    });
+
+    it('lower third puts the label chip above the bar', () => {
+      const m = draw('lower-third', '16:9', 11);
+      const label = m.calls.find((c) => c.op === 'fillText' && c.args[0] === '1871')!;
+      const firstWord = m.calls.find((c) => c.op === 'fillText' && c.args[0] === 'the')!;
+      expect(label.args[2] as number).toBeLessThan(firstWord.args[2] as number);
+      expect(draw('lower-third', '16:9', 11, false).texts()).not.toContain('1871');
+    });
+
+    it('pop words scales in over 120 ms', () => {
+      const m = draw('pop-words', '9:16', 10.03);
+      expect(m.calls.find((c) => c.op === 'scale')!.args[0] as number).toBeLessThan(1);
+      expect(filled(m)).toContain('LENS');
+    });
+
+    it('parses shadows in em and px', () => {
+      expect(parseShadows('0 0.05em 0.3em rgba(0,0,0,.9), 0 0 0.12em #000', 100, 2)).toEqual([
+        { x: 0, y: 5, blur: 30, colour: 'rgba(0,0,0,.9)' },
+        { x: 0, y: 0, blur: 12, colour: '#000' },
+      ]);
+      expect(parseShadows('0 2px 4px #000', 50, 2)[0]).toMatchObject({ y: 4, blur: 8 });
     });
   });
 

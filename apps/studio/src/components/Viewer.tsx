@@ -3,6 +3,7 @@ import { renderFrame } from '@hindsight/render';
 import { useCallback, useRef } from 'react';
 import { loadSample } from '../actions.ts';
 import type { DeriveResult } from '../derive.ts';
+import { imageAssets } from '../assets.ts';
 import { live } from '../live.ts';
 import { useStudio } from '../store.ts';
 import { fitCanvas, useCanvasRedraw } from './canvas.ts';
@@ -33,8 +34,9 @@ export function Viewer({ result }: { result: DeriveResult }) {
       ctx.clearRect(0, 0, w, h);
       return;
     }
-    const t = useStudio.getState().t;
-    renderFrame(ctx, project, d, {}, t, {
+    const st = useStudio.getState();
+    const t = st.t;
+    renderFrame(ctx, project, d, { images: assetsFor(st.images, st.assetsVersion) }, t, {
       width: w,
       height: h,
       quality: 'preview',
@@ -56,6 +58,44 @@ export function Viewer({ result }: { result: DeriveResult }) {
         hidden={!derived}
       />
       {derived ? <Hud result={result} /> : <EmptyViewer result={result} />}
+      {derived && <SafeAreaGuide />}
+    </div>
+  );
+}
+
+let assetsKey: { images: unknown; version: number } | null = null;
+let assetsValue: ReturnType<typeof imageAssets> = new Map();
+/** Beat → image asset, rebuilt only when images or decodes change. */
+function assetsFor(images: Parameters<typeof imageAssets>[0], version: number) {
+  if (!assetsKey || assetsKey.images !== images || assetsKey.version !== version) {
+    assetsKey = { images, version };
+    assetsValue = imageAssets(images);
+  }
+  return assetsValue;
+}
+
+/**
+ * Safe-area guide (SPEC §12.3), drawn over the viewer and never into the video: the 5% title-safe
+ * margin for 16:9, and the hatched area the Shorts interface covers for 9:16.
+ */
+function SafeAreaGuide() {
+  const show = useStudio((s) => s.showSafeArea);
+  const aspect = useStudio((s) => s.settings.export.aspect);
+  if (!show) return null;
+  return aspect === '9:16' ? (
+    <div className="guide" data-testid="safe-area" aria-label="Shorts safe-area guide">
+      <div className="sb" />
+      <div className="sr" />
+      <span className="gl" style={{ left: '3%', bottom: '8%' }}>
+        Shorts UI covers the hatched area
+      </span>
+    </div>
+  ) : (
+    <div className="guide" data-testid="safe-area" aria-label="Title-safe guide">
+      <div className="ts" />
+      <span className="gl" style={{ left: '6%', top: '6%' }}>
+        5% title-safe
+      </span>
     </div>
   );
 }
@@ -86,7 +126,7 @@ function Hud({ result }: { result: DeriveResult }) {
 }
 
 function EmptyViewer({ result }: { result: DeriveResult }) {
-  const hasBeats = useStudio((s) => !!s.beatsSource);
+  const hasBeats = useStudio((s) => s.beats.length > 0);
   const hasLogo = useStudio((s) => !!s.logo);
   let text = 'Load a script and a logo to start the preview.';
   if (hasBeats && !hasLogo) text = 'Add a logo in step 3 to lay out the board.';

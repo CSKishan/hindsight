@@ -10,6 +10,7 @@ import { alignBeats } from '../src/timing/align.ts';
 import { parseSubtitles, parseTimingFile, timingWords } from '../src/timing/parse.ts';
 import { readSample } from './helpers.ts';
 import { bestOf } from './helpers.ts';
+import { parseAss } from './ass-parser.ts';
 
 const S = DEFAULT_SETTINGS;
 const LINES: ChunkOptions = {
@@ -29,55 +30,6 @@ function aligned() {
     { source: 'words' },
   );
   return { ...built, beats: r.beats, words: r.words };
-}
-
-/** Minimal ASS parser for validation (sections, Format/field counts, times, \k totals). */
-function parseAss(text: string) {
-  const sections = new Map<string, string[]>();
-  let cur = '';
-  for (const raw of text.split('\n')) {
-    const line = raw.trimEnd();
-    const sec = line.match(/^\[(.+)\]$/);
-    if (sec) {
-      cur = sec[1]!;
-      sections.set(cur, []);
-    } else if (line && !line.startsWith(';')) sections.get(cur)?.push(line);
-  }
-  const fields = (sectionName: string, kind: string) => {
-    const lines = sections.get(sectionName) ?? [];
-    const format = lines
-      .find((l) => l.startsWith('Format:'))!
-      .slice(7)
-      .split(',')
-      .map((s) => s.trim());
-    return lines
-      .filter((l) => l.startsWith(`${kind}:`))
-      .map((l) => {
-        const parts = l
-          .slice(kind.length + 1)
-          .trim()
-          .split(',');
-        const head = parts.slice(0, format.length - 1);
-        const rec: Record<string, string> = {};
-        format.forEach((f, i) => {
-          rec[f] =
-            i < format.length - 1 ? head[i]!.trim() : parts.slice(format.length - 1).join(',');
-        });
-        expect(parts.length).toBeGreaterThanOrEqual(format.length);
-        return rec;
-      });
-  };
-  const toSec = (t: string) => {
-    const m = t.match(/^(\d+):(\d\d):(\d\d)\.(\d\d)$/);
-    expect(m, `bad ASS time ${t}`).not.toBeNull();
-    return Number(m![1]) * 3600 + Number(m![2]) * 60 + Number(m![3]) + Number(m![4]) / 100;
-  };
-  return {
-    sections,
-    styles: fields('V4+ Styles', 'Style'),
-    events: fields('Events', 'Dialogue'),
-    toSec,
-  };
 }
 
 describe('chunking', () => {

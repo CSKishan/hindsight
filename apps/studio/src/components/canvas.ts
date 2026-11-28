@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { fontsReady } from '../fonts.ts';
 import { onLive } from '../live.ts';
+import { addDrawer, playerRunning } from '../player.ts';
 import { useStudio } from '../store.ts';
 
 /** Matches the backing store to the CSS size, with the device pixel ratio capped at 2 (SPEC §11). */
@@ -19,7 +20,8 @@ export function fitCanvas(canvas: HTMLCanvasElement): { w: number; h: number; dp
 
 /**
  * Calls `draw` (coalesced to one per animation frame) whenever the store or the derived data
- * changes, the canvas resizes or the fonts finish loading. Returns nothing; cleans up on unmount.
+ * changes, the canvas resizes or the fonts finish loading. During playback the player calls it
+ * directly in its own frame, right after reading the clock, so the picture never lags the clock.
  */
 export function useCanvasRedraw(
   ref: React.RefObject<HTMLCanvasElement | null>,
@@ -35,8 +37,11 @@ export function useCanvasRedraw(
       if (alive) draw(canvas);
     };
     const schedule = () => {
-      if (!pending) pending = requestAnimationFrame(run);
+      if (!pending && !playerRunning()) pending = requestAnimationFrame(run);
     };
+    const removeDrawer = addDrawer(() => {
+      if (alive) draw(canvas);
+    });
     const unsubStore = useStudio.subscribe(schedule);
     const unsubLive = onLive(schedule);
     const ro = new ResizeObserver(schedule);
@@ -46,6 +51,7 @@ export function useCanvasRedraw(
     return () => {
       alive = false;
       if (pending) cancelAnimationFrame(pending);
+      removeDrawer();
       unsubStore();
       unsubLive();
       ro.disconnect();

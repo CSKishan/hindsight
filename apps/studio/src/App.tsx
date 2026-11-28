@@ -1,5 +1,6 @@
-import { cameraAt, VERSION } from '@hindsight/core';
-import { directorTransform, type RenderProject } from '@hindsight/render';
+import { cameraAt, PRESETS, VERSION } from '@hindsight/core';
+import { directorTransform, renderFrame, type RenderProject } from '@hindsight/render';
+import { imageAssets } from './assets.ts';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { loadSample } from './actions.ts';
@@ -10,18 +11,25 @@ import { Viewer } from './components/Viewer.tsx';
 import { derive, type DeriveResult } from './derive.ts';
 import { actStep, beatStep, revealTime } from './jumps.ts';
 import { live, setLive } from './live.ts';
-import { jumpTo, startPlayer, togglePlay } from './player.ts';
+import { audioElement, jumpTo, startPlayer, syncStats, togglePlay } from './player.ts';
 import { CameraStep } from './steps/CameraStep.tsx';
+import { ImagesStep } from './steps/ImagesStep.tsx';
 import { LayoutStep } from './steps/LayoutStep.tsx';
 import { LogoStep } from './steps/LogoStep.tsx';
+import { PromptsStep } from './steps/PromptsStep.tsx';
 import { ScriptStep } from './steps/ScriptStep.tsx';
+import { SubtitlesStep } from './steps/SubtitlesStep.tsx';
+import { VoiceoverStep } from './steps/VoiceoverStep.tsx';
 import { CURRENT_MILESTONE, STEPS } from './steps.ts';
 import { type StepId, useStudio } from './store.ts';
+import { activeStyle, ensureStyleFonts, persistStyles, selectStyle } from './styles.ts';
 
 function useDerived(): DeriveResult {
   const s = useStudio(
     useShallow((st) => ({
-      beatsSource: st.beatsSource,
+      beats: st.beats,
+      acts: st.acts,
+      styleBlock: st.styleBlock,
       logo: st.logo,
       settings: st.settings,
       seed: st.seed,
@@ -29,10 +37,14 @@ function useDerived(): DeriveResult {
       regionOrder: st.regionOrder,
       actColours: st.actColours,
       timingMode: st.timingMode,
+      timing: st.timing,
+      customStyles: st.customStyles,
     })),
   );
   return derive({
-    beatsSource: s.beatsSource,
+    beats: s.beats,
+    acts: s.acts,
+    styleBlock: s.styleBlock,
     logoImage: s.logo?.image ?? null,
     backgroundHex: s.logo?.backgroundHex,
     settings: s.settings,
@@ -41,6 +53,8 @@ function useDerived(): DeriveResult {
     regionOrder: s.regionOrder,
     actColours: s.actColours,
     timingMode: s.timingMode,
+    timing: s.timing,
+    customStyles: s.customStyles,
   });
 }
 
@@ -80,7 +94,11 @@ function useKeyboard() {
 let booted = false;
 let pendingT: string | null = null;
 
-/** URL parameters: ?sample=ring-gap-bar&beats=101|demo&acts=4&seed=11&t=12.5|reveal&mode=&speed=&aspect=&step=&debug=1 */
+/**
+ * URL parameters, for samples, tests and comparing with the references:
+ * ?sample=ring-gap-bar&beats=101|demo&acts=4&seed=11&timing=words|srt&t=12.5|reveal&mode=
+ * &speed=&aspect=&style=<preset id>&safe=1&step=&debug=1
+ */
 function useBoot(result: DeriveResult) {
   useEffect(() => {
     if (booted) return;
@@ -89,6 +107,12 @@ function useBoot(result: DeriveResult) {
     const st = useStudio.getState();
     const step = q.get('step');
     if (step && STEPS.some((s) => s.id === step)) st.setStep(step as StepId);
+    const aspect = q.get('aspect');
+    if (aspect === '16:9' || aspect === '9:16') st.setSettings({ export: { aspect } });
+    const style = q.get('style');
+    if (style && PRESETS.some((p) => p.id === style))
+      selectStyle(aspect === '9:16' ? '9:16' : '16:9', style);
+    if (q.get('safe') === '1') useStudio.setState({ showSafeArea: true });
     const sample = q.get('sample');
     if (sample) {
       const beats = q.get('beats');
@@ -96,12 +120,12 @@ function useBoot(result: DeriveResult) {
       if (beats) opts.beats = beats === 'demo' ? 'demo' : Number(beats);
       if (q.get('acts')) opts.acts = Number(q.get('acts'));
       if (q.get('seed')) opts.seed = Number(q.get('seed'));
+      const timing = q.get('timing');
+      if (timing === 'words' || timing === 'srt') opts.timing = timing;
       if (!step) st.setStep('layout');
       const mode = q.get('mode');
       if (mode === 'all' || mode === 'appear' || mode === 'sealed')
         st.setSettings({ visibility: { mode } });
-      const aspect = q.get('aspect');
-      if (aspect === '16:9' || aspect === '9:16') st.setSettings({ export: { aspect } });
       if (q.get('speed')) st.setSpeed(Number(q.get('speed')));
       pendingT = q.get('t');
       void loadSample(opts);
@@ -136,9 +160,50 @@ function useBoot(result: DeriveResult) {
                 moves: d.path.moves,
                 pullStart: d.timeline.pullStart,
                 duration: d.timeline.duration,
+                cues: d.cues.length,
               }
             : null;
         },
+        images: () =>
+          useStudio.getState().images.map((i) => ({
+            fileName: i.fileName,
+            beatId: i.beatId,
+            mode: i.order.mode,
+            confidence: i.order.confidence,
+            history: i.history ?? [],
+            promptText: i.meta?.promptText ?? '',
+          })),
+        beats: () =>
+          useStudio.getState().beats.map((b) => ({ id: b.id, number: b.number, text: b.text })),
+        setSpeed: (v: number) => useStudio.getState().setSpeed(v),
+        /** renderFrame at a fixed size, as base64 PNG (the subtitle goldens). */
+        frame: async (t: number, w: number, h: number) => {
+          const d = live.result?.derived;
+          const p = live.project;
+          if (!d || !p) return null;
+          const canvas = new OffscreenCanvas(w, h);
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return null;
+          const st = useStudio.getState();
+          renderFrame(ctx, p, d, { images: imageAssets(st.images) }, t, {
+            width: w,
+            height: h,
+            quality: 'preview',
+            subtitles: true,
+          });
+          const bytes = new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer());
+          let bin = '';
+          for (const b of bytes) bin += String.fromCharCode(b);
+          return btoa(bin);
+        },
+        sync: () => ({ ...syncStats }),
+        resetSync: () => {
+          syncStats.frames = 0;
+          syncStats.audioFrames = 0;
+          syncStats.maxLag = 0;
+        },
+        audio: () => audioElement(),
+        t: () => useStudio.getState().t,
       };
     }
   }, []);
@@ -151,21 +216,34 @@ function useBoot(result: DeriveResult) {
   }, [result.derived]);
 }
 
+/** Loads the active subtitle style's fonts whenever it changes. */
+function useStyleFonts() {
+  const aspect = useStudio((s) => s.settings.export.aspect);
+  const subtitles = useStudio((s) => s.settings.subtitles);
+  const custom = useStudio((s) => s.customStyles);
+  useEffect(() => {
+    void ensureStyleFonts(activeStyle(aspect));
+  }, [aspect, subtitles, custom]);
+}
+
 export function App() {
   const step = useStudio((s) => s.step);
   const setStep = useStudio((s) => s.setStep);
   const settings = useStudio((s) => s.settings);
   const pins = useStudio((s) => s.pins);
+  const customStyles = useStudio((s) => s.customStyles);
   const result = useDerived();
   const palette = result.analysis?.ok ? result.analysis.value.palette.entries : null;
   const project = useMemo<RenderProject>(
-    () => ({ settings, palette: palette ?? [], pins }),
-    [settings, palette, pins],
+    () => ({ settings, palette: palette ?? [], pins, styles: customStyles }),
+    [settings, palette, pins, customStyles],
   );
   useLayoutEffect(() => setLive(result, project), [result, project]);
   useEffect(() => startPlayer(), []);
+  useEffect(() => persistStyles(), []);
   useKeyboard();
   useBoot(result);
+  useStyleFonts();
 
   const stepIndex = STEPS.findIndex((s) => s.id === step);
   const active = STEPS[stepIndex] ?? STEPS[0];
@@ -207,9 +285,7 @@ export function App() {
               <div className="cardhead">
                 <h2 id="panel-title">{active.title}</h2>
                 {active.milestone > CURRENT_MILESTONE && (
-                  <span className="chip mono">
-                    {active.id === 'script' ? 'full step in' : 'arrives in'} {active.milestone}
-                  </span>
+                  <span className="chip mono">arrives in {active.milestone}</span>
                 )}
               </div>
               <StepPanel id={active.id} summary={active.summary} result={result} />
@@ -248,7 +324,8 @@ export function App() {
         </main>
       </div>
       <footer className="foot dim">
-        Fonts: DM Sans and IBM Plex Mono, SIL Open Font License 1.1 (
+        Fonts: DM Sans, Inter, Montserrat, Bebas Neue, Archivo Black, Lora and IBM Plex Mono, SIL
+        Open Font License 1.1 (
         <a href={`${import.meta.env.BASE_URL}fonts/LICENSES.txt`}>licences</a>). No accounts, no
         servers, no tracking: everything stays in this browser.
       </footer>
@@ -260,10 +337,18 @@ function StepPanel({ id, summary, result }: { id: StepId; summary: string; resul
   switch (id) {
     case 'script':
       return <ScriptStep result={result} />;
+    case 'prompts':
+      return <PromptsStep result={result} />;
     case 'logo':
       return <LogoStep result={result} />;
     case 'layout':
       return <LayoutStep result={result} />;
+    case 'images':
+      return <ImagesStep result={result} />;
+    case 'voiceover':
+      return <VoiceoverStep result={result} />;
+    case 'subtitles':
+      return <SubtitlesStep result={result} />;
     case 'camera':
       return <CameraStep />;
     default:

@@ -5,33 +5,32 @@
  */
 import {
   type Act,
+  alignBeats,
+  type AlignResult,
   analyseLogo,
   type Aspect,
   type Beat,
-  buildBeats,
   buildTimeline,
   chunkSubtitles,
+  type ComposedPrompt,
+  composePrompts,
   cueOptions,
+  type FitResult,
   type LogoAnalysis,
   layoutLogo,
-  parseScript,
   type Pin,
   type ProjectPath,
-  placeholderScript,
   planProjectPath,
   resolveActiveStyle,
   type RgbaImage,
   type Settings,
   type SubtitleCue,
+  type SubtitleStyle,
   type Timeline,
+  type WordTiming,
   withTimes,
 } from '@hindsight/core';
 import type { Derived } from '@hindsight/render';
-import type { FitResult } from '@hindsight/core';
-
-export type BeatsSource =
-  | { kind: 'placeholder'; count: number; acts: number }
-  | { kind: 'script'; name: string; text: string };
 
 /** Memoises on argument identity (Object.is), keeping the last result. */
 function memo<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
@@ -59,23 +58,22 @@ function attempt<T>(f: () => T): Stage<T> {
   }
 }
 
-export const stageBeats = memo(
-  (
-    source: BeatsSource | null,
-    beatSettings: Settings['beats'],
-  ): Stage<{
-    beats: Beat[];
-    acts: Act[];
-  }> | null => {
-    if (!source) return null;
-    return attempt(() => {
-      const text =
-        source.kind === 'placeholder' ? placeholderScript(source.count, source.acts) : source.text;
-      const built = buildBeats(parseScript(text), { beats: beatSettings } as Settings);
-      if (!built.beats.length) throw new Error('The script has no beats.');
-      return { beats: built.beats, acts: built.acts };
-    });
+export interface TimingInput {
+  source: 'words' | 'cues';
+  words: WordTiming[];
+}
+
+/** Script words aligned to the voiceover's timed words (SPEC §8.6). */
+export const stageAlign = memo(
+  (beats: Beat[], timing: TimingInput | null): Stage<AlignResult> | null => {
+    if (!timing || !beats.length) return null;
+    return attempt(() => alignBeats(beats, timing.words, { source: timing.source }));
   },
+);
+
+export const stagePrompts = memo(
+  (beats: Beat[], acts: Act[], styleBlock: string, template: string): ComposedPrompt[] =>
+    composePrompts(beats, acts, styleBlock, template),
 );
 
 export const stageAnalysis = memo(
@@ -142,30 +140,59 @@ export const stagePath = memo(
     }),
 );
 
+/**
+ * Beats in script order with times: aligned times when there's a voiceover timing file, otherwise
+ * estimates or fixed holds laid end to end.
+ */
+export const stageTimed = memo(
+  (
+    beats: Beat[],
+    align: AlignResult | null,
+    timingMode: 'estimate' | 'fixed',
+    timing: Settings['timing'],
+  ): Beat[] => {
+    if (!beats.length) return beats;
+    if (align && align.beats.every((b) => b.start !== undefined && b.end !== undefined))
+      return align.beats;
+    return withTimes(beats, { timing } as Settings, timingMode);
+  },
+);
+
+/** The timeline for the path, with each beat's time taken from the timed beats by id. */
 export const stageTimeline = memo(
   (
     path: ProjectPath,
     layout: FitResult,
-    timingMode: 'estimate' | 'fixed',
+    timed: Beat[],
     settings: Settings,
     aspect: Aspect,
   ): Stage<{ beats: Beat[]; timeline: Timeline }> =>
     attempt(() => {
-      const beats = withTimes(path.beats, settings, timingMode);
+      const byId = new Map(timed.map((b) => [b.id, b]));
+      const beats = path.beats.map((b) => {
+        const t = byId.get(b.id);
+        const out: Beat = { ...b };
+        if (t?.start !== undefined) out.start = t.start;
+        if (t?.end !== undefined) out.end = t.end;
+        if (t?.timingConfidence) out.timingConfidence = t.timingConfidence;
+        return out;
+      });
       const timeline = buildTimeline({ beats, path: path.plan, layout, settings, aspect });
       return { beats, timeline };
     }),
 );
 
 export const stageCues = memo(
-  (beats: Beat[], subtitles: Settings['subtitles'], settings: Settings, aspect: Aspect) => {
-    const style = resolveActiveStyle(settings, aspect);
-    if (!style) return [] as SubtitleCue[];
-    // M4 renders word-mode presets as Clean pill, so cue them as lines too.
-    const opts = cueOptions(style, settings);
-    if (opts.mode === 'words') opts.mode = 'lines';
-    void subtitles;
-    return chunkSubtitles(beats, undefined, opts);
+  (
+    beats: Beat[],
+    words: Map<string, WordTiming[]> | undefined,
+    settings: Settings,
+    customStyles: SubtitleStyle[],
+    aspect: Aspect,
+  ): SubtitleCue[] => {
+    const style = resolveActiveStyle(settings, aspect, undefined, customStyles);
+    if (!style) return [];
+    return chunkSubtitles(beats, words, cueOptions(style, settings));
   },
 );
 
@@ -187,7 +214,9 @@ const stageDerived = memo(
 );
 
 export interface DeriveInput {
-  beatsSource: BeatsSource | null;
+  beats: Beat[];
+  acts: Act[];
+  styleBlock: string;
   logoImage: RgbaImage | null;
   backgroundHex: string | undefined;
   settings: Settings;
@@ -196,10 +225,17 @@ export interface DeriveInput {
   regionOrder: string[] | null;
   actColours: Record<string, string>;
   timingMode: 'estimate' | 'fixed';
+  timing: TimingInput | null;
+  customStyles: SubtitleStyle[];
 }
 
 export interface DeriveResult {
-  beats: Stage<{ beats: Beat[]; acts: Act[] }> | null;
+  prompts: ComposedPrompt[];
+  /** Beats in script order with times (aligned, estimated or fixed). */
+  timed: Beat[];
+  /** Subtitle cues for the active style (exports work without a logo). */
+  cues: SubtitleCue[];
+  align: Stage<AlignResult> | null;
   analysis: Stage<LogoAnalysis> | null;
   layout: Stage<FitResult> | null;
   path: Stage<ProjectPath> | null;
@@ -212,8 +248,16 @@ export interface DeriveResult {
 export function derive(input: DeriveInput): DeriveResult {
   const s = input.settings;
   const aspect = s.export.aspect;
+  const { beats, acts } = input;
+  const alignStage = stageAlign(beats, input.timing);
+  const align = alignStage?.ok ? alignStage.value : null;
+  const timed = stageTimed(beats, align, input.timingMode, s.timing);
+  const cues = stageCues(timed, align?.words, s, input.customStyles, aspect);
   const out: DeriveResult = {
-    beats: stageBeats(input.beatsSource, s.beats),
+    prompts: stagePrompts(beats, acts, input.styleBlock, s.prompts.template),
+    timed,
+    cues,
+    align: alignStage,
     analysis: stageAnalysis(
       input.logoImage,
       s.palette.colourCount,
@@ -230,10 +274,8 @@ export function derive(input: DeriveInput): DeriveResult {
     out.error = st.error;
     return out;
   };
-  if (out.beats && !out.beats.ok) return fail(out.beats);
   if (out.analysis && !out.analysis.ok) return fail(out.analysis);
-  if (!out.beats || !out.analysis) return out;
-  const { beats, acts } = out.beats.value;
+  if (!beats.length || !out.analysis) return out;
   out.layout = stageLayout(
     out.analysis.value,
     beats.length,
@@ -255,9 +297,8 @@ export function derive(input: DeriveInput): DeriveResult {
     input.actColours,
   );
   if (!out.path.ok) return fail(out.path);
-  out.timeline = stageTimeline(out.path.value, out.layout.value, input.timingMode, s, aspect);
+  out.timeline = stageTimeline(out.path.value, out.layout.value, timed, s, aspect);
   if (!out.timeline.ok) return fail(out.timeline);
-  const cues = stageCues(out.timeline.value.beats, s.subtitles, s, aspect);
   out.derived = stageDerived(
     out.layout.value,
     out.path.value,

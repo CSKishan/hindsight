@@ -1,7 +1,7 @@
 import { cameraAt } from '@hindsight/core';
 import type { DeriveResult } from '../derive.ts';
 import { JUMPS, jumpTime } from '../jumps.ts';
-import { formatTime, jumpTo, togglePlay } from '../player.ts';
+import { formatTime, jumpTo, seekTo, togglePlay } from '../player.ts';
 import { useStudio } from '../store.ts';
 
 const SPEEDS = [1, 2, 4];
@@ -11,7 +11,6 @@ export function Transport({ result }: { result: DeriveResult }) {
   const playing = useStudio((s) => s.playing);
   const speed = useStudio((s) => s.speed);
   const setSpeed = useStudio((s) => s.setSpeed);
-  const seek = useStudio((s) => s.seek);
   const tl = result.derived?.timeline;
   const dur = tl?.duration ?? 0;
   const atEnd = dur > 0 && t >= dur - 0.01;
@@ -38,7 +37,7 @@ export function Transport({ result }: { result: DeriveResult }) {
         type="button"
         disabled={!tl}
         onClick={() => {
-          seek(0);
+          jumpTo(0);
           useStudio.getState().setPlaying(true);
         }}
       >
@@ -52,7 +51,7 @@ export function Transport({ result }: { result: DeriveResult }) {
         value={dur ? Math.round((t / dur) * 1000) : 0}
         aria-label="Position in the video"
         disabled={!tl}
-        onChange={(e) => seek((Number(e.target.value) / 1000) * dur)}
+        onChange={(e) => seekTo((Number(e.target.value) / 1000) * dur)}
       />
       <span className="time" data-testid="time">
         {formatTime(t)} / {formatTime(dur)}

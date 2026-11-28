@@ -7,6 +7,7 @@ import type {
   Pin,
   Settings,
   SubtitleCue,
+  SubtitleStyle,
   Timeline,
 } from '@hindsight/core';
 
@@ -28,6 +29,8 @@ export interface RenderProject {
   settings: Settings;
   palette: PaletteEntry[];
   pins?: Pin[];
+  /** The project's custom subtitle styles (presets need no entry). */
+  styles?: readonly SubtitleStyle[];
 }
 
 /** Outputs of the pipeline stages (all pure functions of the project; see the Studio's derive.ts). */

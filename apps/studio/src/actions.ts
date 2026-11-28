@@ -1,8 +1,15 @@
 /** Async Studio actions: loading logos and samples. */
-import { type BeatsSource, stageBeats } from './derive.ts';
+import { choosePlaceholders, loadScriptText } from './beats-actions.ts';
 import { LogoLoadError, loadLogoBlob, loadLogoUrl, loadSvgText, type LoadedLogo } from './logo.ts';
-import { DEMO_SCRIPT, MOCKUP_ACT_COLOURS, SAMPLE_SHAPES } from './samples.ts';
+import {
+  DEMO_SCRIPT,
+  DEMO_STYLE_BLOCK,
+  DEMO_TIMINGS,
+  MOCKUP_ACT_COLOURS,
+  SAMPLE_SHAPES,
+} from './samples.ts';
 import { useStudio } from './store.ts';
+import { loadTimingFile } from './timing-actions.ts';
 
 async function run(name: string, load: () => Promise<LoadedLogo & { name?: string }>) {
   const st = useStudio.getState();
@@ -34,53 +41,49 @@ export async function loadSampleShape(id: string): Promise<boolean> {
   });
 }
 
-export function chooseBeats(source: BeatsSource) {
-  const st = useStudio.getState();
-  st.setBeatsSource(source);
-  st.setPlaying(false);
-}
-
-export const demoBeats = (): BeatsSource => ({
-  kind: 'script',
-  name: DEMO_SCRIPT.name,
-  text: DEMO_SCRIPT.text,
-});
-
 export interface SampleOptions {
   shape?: string;
   beats?: number | 'demo';
   acts?: number;
   seed?: number;
+  /** Demo only: load the sample timings ('words' or 'srt'). */
+  timing?: 'words' | 'srt';
+}
+
+/** The demo script, with the sample style block. */
+export function loadDemoScript(): void {
+  useStudio.setState({ script: null, beats: [], acts: [] });
+  loadScriptText('script.md', DEMO_SCRIPT.text);
+  if (!useStudio.getState().styleBlock) useStudio.setState({ styleBlock: DEMO_STYLE_BLOCK });
 }
 
 /**
  * The ring sample: the ring logo, 101 placeholder beats in 4 script acts with the mockup's act
  * colours, fixed 4.5 s beats and seed 11, so it matches core's golden camera trajectory.
+ * With `beats: 'demo'` it loads the demo script instead (logo-colour acts, estimates or timings).
  */
 export async function loadSample(opts: SampleOptions = {}): Promise<boolean> {
   const st = useStudio.getState();
-  const beats: BeatsSource =
-    opts.beats === 'demo'
-      ? demoBeats()
-      : { kind: 'placeholder', count: opts.beats ?? 101, acts: opts.acts ?? 4 };
-  st.setBeatsSource(beats);
+  const demo = opts.beats === 'demo';
+  if (opts.beats === 'demo') loadDemoScript();
+  else choosePlaceholders(opts.beats ?? 101, opts.acts ?? 4);
   st.setSeed(opts.seed ?? 11);
-  st.setTimingMode(beats.kind === 'placeholder' ? 'fixed' : 'estimate');
+  st.setTimingMode(demo ? 'estimate' : 'fixed');
   st.setSettings({
-    acts: { source: beats.kind === 'placeholder' ? 'script' : 'logoColours' },
+    acts: { source: demo ? 'logoColours' : 'script' },
     reveal: { wordmarkText: 'Hindsight' },
   });
-  if (beats.kind === 'placeholder') {
-    const built = stageBeats(beats, useStudio.getState().settings.beats);
-    if (built?.ok)
-      st.setActColours(
-        Object.fromEntries(
-          built.value.acts.map((a, i) => [
-            a.id,
-            MOCKUP_ACT_COLOURS[i % MOCKUP_ACT_COLOURS.length] as string,
-          ]),
-        ),
-      );
+  if (!demo)
+    st.setActColours(
+      Object.fromEntries(
+        useStudio
+          .getState()
+          .acts.map((a, i) => [a.id, MOCKUP_ACT_COLOURS[i % MOCKUP_ACT_COLOURS.length] as string]),
+      ),
+    );
+  if (demo && opts.timing) {
+    const t = opts.timing === 'srt' ? DEMO_TIMINGS.srt : DEMO_TIMINGS.words;
+    loadTimingFile(t.name, t.text);
   }
   return loadSampleShape(opts.shape ?? 'ring-gap-bar');
 }

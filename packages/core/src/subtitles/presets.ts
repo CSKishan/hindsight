@@ -12,6 +12,8 @@ export interface SubtitleStyle {
   id: string;
   name: string;
   best?: string;
+  /** Custom styles: the preset they started from. */
+  basedOn?: string;
   font: string;
   weight: number;
   sizePct: PerAspect<number>;

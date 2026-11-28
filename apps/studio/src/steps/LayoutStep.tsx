@@ -11,7 +11,9 @@ export function LayoutStep({ result }: { result: DeriveResult }) {
   const regionOrder = useStudio((s) => s.regionOrder);
   const actColours = useStudio((s) => s.actColours);
   const st = useStudio.getState();
-  const beats = result.beats?.ok ? result.beats.value : null;
+  const storeBeats = useStudio((s) => s.beats);
+  const storeActs = useStudio((s) => s.acts);
+  const beats = storeBeats.length ? { beats: storeBeats, acts: storeActs } : null;
   const analysis = result.analysis?.ok ? result.analysis.value : null;
   const layout = result.layout?.ok ? result.layout.value : null;
   const path = result.path?.ok ? result.path.value : null;
