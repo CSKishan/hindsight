@@ -873,6 +873,102 @@ tr.warn-row {
   font-weight: 600;
   font-size: 13px;
 }
+.style-card-wrap {
+  position: relative;
+  display: flex;
+}
+.style-card-wrap > .style-card {
+  flex: 1;
+}
+/* "View" sits on the sample's top-right corner. */
+.style-view {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 12px var(--display);
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 0;
+  color: #fff;
+  background: rgba(15, 20, 28, 0.78);
+  cursor: pointer;
+}
+.style-view:hover {
+  background: rgba(15, 20, 28, 0.95);
+}
+.style-view:focus-visible {
+  outline: 2px solid var(--act4);
+  outline-offset: 2px;
+}
+dialog.style-viewer {
+  width: min(96vw, 1500px);
+  max-height: 96vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+dialog.style-viewer::backdrop {
+  background: rgba(8, 10, 14, 0.82);
+}
+.style-viewer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+.style-viewer-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.style-viewer-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.style-viewer-head h2 .dim {
+  font-weight: 400;
+}
+.style-viewer-stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  gap: 8px;
+}
+.style-viewer-stage img {
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  max-height: calc(96vh - 210px);
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.style-viewer-nav {
+  font-size: 22px;
+  min-width: 36px;
+  min-height: 56px;
+}
+.style-viewer-foot {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.style-viewer-foot p {
+  margin: 0;
+  max-width: 900px;
+  color: var(--muted);
+}
 .prompt-preview {
   white-space: pre-wrap;
   font-family: var(--mono);

@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 import { loadBeatSheetText, setBeatField } from '../beats-actions.ts';
 import type { DeriveResult } from '../derive.ts';
 import { download } from '../files.ts';
+import { styleSample, StyleViewer } from '../components/StyleViewer.tsx';
 import { promptFiles } from '../prompt-files.ts';
 import { DEMO_STYLE_BLOCK } from '../samples.ts';
 import { useStudio } from '../store.ts';
@@ -27,6 +28,7 @@ export function PromptsStep({ result }: { result: DeriveResult }) {
   const setPrompts = (patch: Partial<typeof promptSettings>) =>
     useStudio.getState().setSettings({ prompts: patch });
   const [beatId, setBeatId] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<number | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const prompts = result.prompts;
   const beat = beats.find((b) => b.id === beatId) ?? beats[0];
@@ -40,36 +42,55 @@ export function PromptsStep({ result }: { result: DeriveResult }) {
       <fieldset className="style-gallery" data-testid="image-style">
         <legend>Image style</legend>
         <p className="dim small">
-          The look of every image. Each sample is the same scene (two founders in a 1990s garage)
-          with the same seed, made with Krea 2 Turbo; only the style differs. Scenes say what each
-          image shows, so switching the style redraws the whole video in another look.
+          The look of every image. Each sample (View, or double-click, to see it full size) is the
+          same scene (two founders in a 1990s garage) with the same seed, made with Krea 2 Turbo;
+          only the style differs. Scenes say what each image shows, so switching the style redraws
+          the whole video in another look.
         </p>
         <div className="style-cards" role="radiogroup" aria-label="Image style">
-          {IMAGE_STYLES.map((s) => (
-            <label
-              key={s.id}
-              className="style-card"
-              data-selected={eff.style?.id === s.id || undefined}
-            >
-              <input
-                type="radio"
-                name="image-style"
-                value={s.id}
-                className="visually-hidden"
-                checked={eff.style?.id === s.id}
-                onChange={() => setPrompts({ imageStyle: s.id })}
-              />
-              <img
-                src={`${import.meta.env.BASE_URL}styles/${s.id}.webp`}
-                alt=""
-                width={320}
-                height={180}
-                loading="lazy"
-                decoding="async"
-              />
-              <span className="style-name">{s.name}</span>
-              <span className="dim small">{s.summary}</span>
-            </label>
+          {IMAGE_STYLES.map((s, i) => (
+            <div key={s.id} className="style-card-wrap">
+              <label
+                className="style-card"
+                data-selected={eff.style?.id === s.id || undefined}
+                title="Double-click to view it larger"
+                onDoubleClick={() => setViewing(i)}
+              >
+                <input
+                  type="radio"
+                  name="image-style"
+                  value={s.id}
+                  className="visually-hidden"
+                  checked={eff.style?.id === s.id}
+                  onChange={() => setPrompts({ imageStyle: s.id })}
+                />
+                <img
+                  src={styleSample(s.id)}
+                  alt=""
+                  width={320}
+                  height={180}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="style-name">{s.name}</span>
+                <span className="dim small">{s.summary}</span>
+              </label>
+              <button
+                type="button"
+                className="style-view"
+                aria-label={`View ${s.name} larger`}
+                title="View larger"
+                onClick={() => setViewing(i)}
+              >
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path
+                    d="M6.5 1.5a5 5 0 1 0 3.1 8.9l3.8 3.8 1.1-1.1-3.8-3.8A5 5 0 0 0 6.5 1.5Zm0 1.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Zm-.75 1.5v1.25H4.5v1.5h1.25V8.5h1.5V7.25H8.5v-1.5H7.25V4.5h-1.5Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                View
+              </button>
+            </div>
           ))}
           <label className="style-card own" data-selected={!eff.style || undefined}>
             <input
@@ -87,6 +108,12 @@ export function PromptsStep({ result }: { result: DeriveResult }) {
             <span className="dim small">Write the look yourself</span>
           </label>
         </div>
+        <StyleViewer
+          index={viewing}
+          current={eff.style?.id ?? null}
+          onIndex={setViewing}
+          onUse={(id) => setPrompts({ imageStyle: id })}
+        />
       </fieldset>
       <div className="cols two">
         <div className="stack">

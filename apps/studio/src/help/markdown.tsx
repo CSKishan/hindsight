@@ -32,7 +32,7 @@ type Block =
   | { kind: 'quote'; lines: string[] }
   | { kind: 'table'; head: string[]; rows: string[][] }
   | { kind: 'list'; items: ListItem[]; ordered: boolean }
-  | { kind: 'image'; alt: string; src: string };
+  | { kind: 'image'; alt: string; src: string; href?: string };
 
 interface ListItem {
   text: string;
@@ -75,6 +75,18 @@ function parseBlocks(lines: string[]): Block[] {
     const img = line.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
     if (img) {
       out.push({ kind: 'image', alt: img[1] as string, src: img[2] as string });
+      i++;
+      continue;
+    }
+    // A linked image: [![alt](src)](href)
+    const linked = line.match(/^\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)\s*$/);
+    if (linked) {
+      out.push({
+        kind: 'image',
+        alt: linked[1] as string,
+        src: linked[2] as string,
+        href: linked[3] as string,
+      });
       i++;
       continue;
     }
@@ -232,9 +244,17 @@ function renderBlocks(blocks: Block[], resolve: LinkResolver, key: string): Reac
         // Only images bundled with the Studio (apps/studio/public) are shown in the app.
         const link = resolve(b.src);
         if (link.external) return null;
+        const img = <img src={link.href} alt={b.alt} loading="lazy" decoding="async" />;
+        const target = b.href ? resolve(b.href) : null;
         return (
           <figure key={k} className="help-figure">
-            <img src={link.href} alt={b.alt} loading="lazy" decoding="async" />
+            {target ? (
+              <a href={target.href} target="_blank" rel="noreferrer" title="Open full size">
+                {img}
+              </a>
+            ) : (
+              img
+            )}
             {b.alt && <figcaption className="dim small">{b.alt}</figcaption>}
           </figure>
         );

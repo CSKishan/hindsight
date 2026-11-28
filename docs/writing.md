@@ -109,27 +109,27 @@ Every sample below is the same scene, drawn in each style with the same seed (20
 
 > Two young founders work late in a cramped suburban garage turned office in the late 1990s. One leans over a workbench crowded with beige computer towers and tangled cables, pointing at a glowing monitor; the other stands beside him holding a coffee mug, studying a corkboard covered in pinned paper notes. A single bare bulb hangs overhead, the roll-up door is half open to a quiet street at dusk, and cardboard boxes are stacked along the walls. Seen from the doorway at eye level.
 
-The Studio shows the same samples as cards in the Prompts step, and Claude can show them with `list_image_styles` (`previews: true`).
+The Studio shows the same samples as cards in the Prompts step (**View** opens them full size), and Claude can show them with `list_image_styles` (`previews: true`). Click a sample below for the full 2048×1152 image.
 
-![Documentary photo (documentary)](../apps/studio/public/styles/documentary.webp)
+[![Documentary photo (documentary)](../apps/studio/public/styles/documentary.webp)](../apps/studio/public/styles/full/documentary.webp)
 
-![Archival black and white (archival)](../apps/studio/public/styles/archival.webp)
+[![Archival black and white (archival)](../apps/studio/public/styles/archival.webp)](../apps/studio/public/styles/full/archival.webp)
 
-![Mid-century flat (mid-century)](../apps/studio/public/styles/mid-century.webp)
+[![Mid-century flat (mid-century)](../apps/studio/public/styles/mid-century.webp)](../apps/studio/public/styles/full/mid-century.webp)
 
-![Editorial vector (editorial-vector)](../apps/studio/public/styles/editorial-vector.webp)
+[![Editorial vector (editorial-vector)](../apps/studio/public/styles/editorial-vector.webp)](../apps/studio/public/styles/full/editorial-vector.webp)
 
-![Clay diorama (clay-diorama)](../apps/studio/public/styles/clay-diorama.webp)
+[![Clay diorama (clay-diorama)](../apps/studio/public/styles/clay-diorama.webp)](../apps/studio/public/styles/full/clay-diorama.webp)
 
-![Oil painting (oil-painting)](../apps/studio/public/styles/oil-painting.webp)
+[![Oil painting (oil-painting)](../apps/studio/public/styles/oil-painting.webp)](../apps/studio/public/styles/full/oil-painting.webp)
 
-![Ligne claire comic (ligne-claire)](../apps/studio/public/styles/ligne-claire.webp)
+[![Ligne claire comic (ligne-claire)](../apps/studio/public/styles/ligne-claire.webp)](../apps/studio/public/styles/full/ligne-claire.webp)
 
-![Noir graphic novel (noir)](../apps/studio/public/styles/noir.webp)
+[![Noir graphic novel (noir)](../apps/studio/public/styles/noir.webp)](../apps/studio/public/styles/full/noir.webp)
 
-![Risograph print (risograph)](../apps/studio/public/styles/risograph.webp)
+[![Risograph print (risograph)](../apps/studio/public/styles/risograph.webp)](../apps/studio/public/styles/full/risograph.webp)
 
-![Paper cut-out (paper-cut)](../apps/studio/public/styles/paper-cut.webp)
+[![Paper cut-out (paper-cut)](../apps/studio/public/styles/paper-cut.webp)](../apps/studio/public/styles/full/paper-cut.webp)
 
 ## Generating with Krea 2 Turbo in ComfyUI
 
