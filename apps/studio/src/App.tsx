@@ -1,10 +1,13 @@
 import { cameraAt, PRESETS, VERSION } from '@hindsight/core';
 import { directorTransform, renderFrame, type RenderProject } from '@hindsight/render';
-import { imageAssets } from './assets.ts';
-import { useEffect, useLayoutEffect, useMemo } from 'react';
+import { hasImage, imageAssets } from './assets.ts';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { loadSample } from './actions.ts';
 import { Controls } from './components/Controls.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { ProjectBar } from './components/ProjectBar.tsx';
+import { restoreAutosave, snapshot, startAutosave } from './persist/project.ts';
 import { Director } from './components/Director.tsx';
 import { NowPanel, Transport } from './components/Transport.tsx';
 import { Viewer } from './components/Viewer.tsx';
@@ -101,7 +104,7 @@ let pendingT: string | null = null;
  * ?sample=ring-gap-bar&beats=101|demo&acts=4&seed=11&timing=words|srt&t=12.5|reveal&mode=
  * &speed=&aspect=&style=<preset id>&safe=1&step=&debug=1
  */
-function useBoot(result: DeriveResult) {
+function useBoot(result: DeriveResult, onMessages: (m: string[]) => void) {
   useEffect(() => {
     if (booted) return;
     booted = true;
@@ -116,6 +119,13 @@ function useBoot(result: DeriveResult) {
       selectStyle(aspect === '9:16' ? '9:16' : '16:9', style);
     if (q.get('safe') === '1') useStudio.setState({ showSafeArea: true });
     const sample = q.get('sample');
+    if (!sample) {
+      // The autosave belongs to the user's own project; sample URLs neither read nor write it.
+      void restoreAutosave().then((problems) => {
+        if (problems?.length) onMessages(problems);
+        startAutosave();
+      });
+    }
     if (sample) {
       const beats = q.get('beats');
       const opts: Parameters<typeof loadSample>[0] = { shape: sample };
@@ -206,6 +216,20 @@ function useBoot(result: DeriveResult) {
         },
         audio: () => audioElement(),
         t: () => useStudio.getState().t,
+        /** True once every image's file is decoded and the logo is in (after a restore). */
+        assetsReady: () => {
+          const st = useStudio.getState();
+          return st.images.every((i) => hasImage(i.id)) && (!st.script || st.beats.length > 0);
+        },
+        /** The project as it would be saved, without the save time (e2e: restore is exact). */
+        snapshot: async () => {
+          const { project, blobs } = await snapshot();
+          return JSON.stringify({
+            ...project,
+            savedAt: '',
+            files: blobs.map((b) => b.path).sort(),
+          });
+        },
         exportStatus: () => useExport.getState().status,
         exportWorkers: () => exportWorkers(),
         /** Reads the last in-memory export back and compares frames with renderFrame. */
@@ -228,7 +252,7 @@ function useBoot(result: DeriveResult) {
         },
       };
     }
-  }, []);
+  }, [onMessages]);
   useEffect(() => {
     const tl = result.derived?.timeline;
     if (pendingT === null || !tl) return;
@@ -263,8 +287,9 @@ export function App() {
   useLayoutEffect(() => setLive(result, project), [result, project]);
   useEffect(() => startPlayer(), []);
   useEffect(() => persistStyles(), []);
+  const [messages, setMessages] = useState<string[]>([]);
   useKeyboard();
-  useBoot(result);
+  useBoot(result, setMessages);
   useStyleFonts();
 
   const stepIndex = STEPS.findIndex((s) => s.id === step);
@@ -278,9 +303,21 @@ export function App() {
           <span className="brand-mark" aria-hidden="true" />
           <h1>Hindsight Studio</h1>
         </div>
-        <p className="tagline">Every scene makes sense in hindsight.</p>
-        <span className="version mono">v{VERSION} · pre-alpha</span>
+        <ProjectBar onMessages={setMessages} />
+        <span className="version mono">v{VERSION}</span>
       </header>
+      {messages.length > 0 && (
+        <div className="messages" role="status">
+          <ul>
+            {messages.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+          <button type="button" className="btn small-btn" onClick={() => setMessages([])}>
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <div className="body">
         <nav className="steps" aria-label="Steps">
@@ -310,12 +347,14 @@ export function App() {
                   <span className="chip mono">arrives in {active.milestone}</span>
                 )}
               </div>
-              <StepPanel id={active.id} summary={active.summary} result={result} />
+              <ErrorBoundary label={`the ${active.title} step`}>
+                <StepPanel id={active.id} summary={active.summary} result={result} />
+              </ErrorBoundary>
             </section>
           )}
 
           {showStage && (
-            <>
+            <ErrorBoundary label="the preview">
               <div className="stage">
                 <section className="card" aria-label="Viewer">
                   <div className="cardhead">
@@ -341,7 +380,7 @@ export function App() {
                 </section>
               </div>
               {result.derived && <Controls result={result} />}
-            </>
+            </ErrorBoundary>
           )}
         </main>
       </div>

@@ -1,3 +1,4 @@
+import { applyCameraPreset, CAMERA_PRESETS, cameraPresetOf } from '@hindsight/core';
 import { useStudio } from '../store.ts';
 import { VISIBILITY_OPTIONS } from '../components/Controls.tsx';
 import { percent, Radios, Range, seconds, Select } from '../components/Fields.tsx';
@@ -8,8 +9,34 @@ export function CameraStep() {
   const st = useStudio.getState();
   const cam = s.camera;
   const rev = s.reveal;
+  const preset = cameraPresetOf(s);
   return (
     <div className="stack">
+      <div className="row wrap">
+        <span className="label">Camera feel</span>
+        <span className="seg" role="group" aria-label="Camera preset">
+          {CAMERA_PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className="btn"
+              aria-pressed={preset === p.id}
+              title={p.description}
+              onClick={() => st.setSettings(applyCameraPreset(s, p.id))}
+            >
+              {p.name}
+            </button>
+          ))}
+          <button type="button" className="btn" aria-pressed={preset === 'custom'} disabled>
+            Custom
+          </button>
+        </span>
+        <span className="dim small" data-testid="camera-preset">
+          {preset === 'custom'
+            ? 'Custom: your own move timings.'
+            : CAMERA_PRESETS.find((p) => p.id === preset)?.description}
+        </span>
+      </div>
       <div className="cols">
         <fieldset>
           <legend>Camera</legend>
@@ -20,6 +47,7 @@ export function CameraStep() {
             max={1}
             step={0.01}
             format={percent}
+            setting="camera.fill"
             onChange={(v) => st.setSettings({ camera: { fill: v } })}
           />
           <Range
@@ -29,6 +57,7 @@ export function CameraStep() {
             max={1}
             step={0.01}
             format={percent}
+            setting="camera.fillVertical"
             onChange={(v) => st.setSettings({ camera: { fillVertical: v } })}
           />
           <Range
@@ -38,6 +67,7 @@ export function CameraStep() {
             max={0.15}
             step={0.01}
             format={percent}
+            setting="camera.holdPush"
             onChange={(v) => st.setSettings({ camera: { holdPush: v } })}
           />
           <Select
@@ -48,6 +78,7 @@ export function CameraStep() {
               { value: 'inOutQuad', label: 'In-out quad' },
               { value: 'inOutSine', label: 'In-out sine' },
             ]}
+            setting="camera.easing"
             onChange={(v) => st.setSettings({ camera: { easing: v } })}
           />
           <Select
@@ -57,6 +88,7 @@ export function CameraStep() {
               { value: '16:9', label: '16:9' },
               { value: '9:16', label: '9:16' },
             ]}
+            setting="export.aspect"
             onChange={(v) => st.setSettings({ export: { aspect: v } })}
           />
         </fieldset>
@@ -69,6 +101,7 @@ export function CameraStep() {
             max={3}
             step={0.1}
             format={seconds}
+            setting="camera.nudgeDuration"
             onChange={(v) => st.setSettings({ camera: { nudgeDuration: v } })}
           />
           <Range
@@ -78,6 +111,7 @@ export function CameraStep() {
             max={3}
             step={0.1}
             format={seconds}
+            setting="camera.glideBase"
             onChange={(v) => st.setSettings({ camera: { glideBase: v } })}
           />
           <Range
@@ -87,6 +121,7 @@ export function CameraStep() {
             max={0.5}
             step={0.01}
             format={(v) => `${v.toFixed(2)} s`}
+            setting="camera.glidePerPitch"
             onChange={(v) => st.setSettings({ camera: { glidePerPitch: v } })}
           />
           <Range
@@ -96,6 +131,7 @@ export function CameraStep() {
             max={4}
             step={0.1}
             format={seconds}
+            setting="camera.glideMax"
             onChange={(v) => st.setSettings({ camera: { glideMax: v } })}
           />
           <Range
@@ -105,6 +141,7 @@ export function CameraStep() {
             max={5}
             step={0.1}
             format={seconds}
+            setting="camera.swoopDuration"
             onChange={(v) => st.setSettings({ camera: { swoopDuration: v } })}
           />
           <Range
@@ -114,6 +151,7 @@ export function CameraStep() {
             max={4}
             step={0.1}
             format={(v) => `${v.toFixed(1)}×`}
+            setting="camera.glideDip"
             onChange={(v) => st.setSettings({ camera: { glideDip: v } })}
           />
           <Range
@@ -123,6 +161,7 @@ export function CameraStep() {
             max={4}
             step={0.1}
             format={(v) => `${v.toFixed(1)}×`}
+            setting="camera.swoopDip"
             onChange={(v) => st.setSettings({ camera: { swoopDip: v } })}
           />
         </fieldset>
@@ -131,6 +170,7 @@ export function CameraStep() {
           name="vis-step"
           value={s.visibility.mode}
           options={VISIBILITY_OPTIONS}
+          setting="visibility.mode"
           onChange={(v) => st.setSettings({ visibility: { mode: v } })}
         />
       </div>
@@ -144,6 +184,7 @@ export function CameraStep() {
             max={20}
             step={0.5}
             format={seconds}
+            setting="reveal.pullDuration"
             onChange={(v) => st.setSettings({ reveal: { pullDuration: v } })}
           />
           <Range
@@ -153,6 +194,7 @@ export function CameraStep() {
             max={15}
             step={0.5}
             format={seconds}
+            setting="reveal.endHold"
             onChange={(v) => st.setSettings({ reveal: { endHold: v } })}
           />
           <Range
@@ -162,6 +204,7 @@ export function CameraStep() {
             max={1}
             step={0.01}
             format={percent}
+            setting="reveal.washStrength"
             onChange={(v) => st.setSettings({ reveal: { washStrength: v } })}
           />
           <Select
@@ -171,6 +214,7 @@ export function CameraStep() {
               { value: 'logo', label: 'Logo colours' },
               { value: 'act', label: 'Act colours' },
             ]}
+            setting="reveal.washSource"
             onChange={(v) => st.setSettings({ reveal: { washSource: v } })}
           />
           <Range
@@ -180,6 +224,7 @@ export function CameraStep() {
             max={2}
             step={0.01}
             format={(v) => `${v.toFixed(2)}×`}
+            setting="reveal.margin"
             onChange={(v) => st.setSettings({ reveal: { margin: v } })}
           />
         </fieldset>
@@ -212,6 +257,7 @@ export function CameraStep() {
               { value: '500', label: 'Medium' },
               { value: '700', label: 'Bold' },
             ]}
+            setting="reveal.wordmarkWeight"
             onChange={(v) => st.setSettings({ reveal: { wordmarkWeight: Number(v) } })}
           />
         </fieldset>
@@ -233,6 +279,7 @@ export function CameraStep() {
               max={0.9}
               step={0.05}
               format={percent}
+              setting="reveal.peekAt"
               onChange={(v) => st.setSettings({ reveal: { peekAt: v } })}
             />
           )}
@@ -254,6 +301,7 @@ export function CameraStep() {
               max={15}
               step={0.1}
               format={seconds}
+              setting="timing.fixedHold"
               onChange={(v) => st.setSettings({ timing: { fixedHold: v } })}
             />
           )}

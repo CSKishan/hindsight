@@ -16,6 +16,7 @@ export function loadTimingFile(name: string, text: string): string | null {
         source: file.kind === 'words' ? 'words' : 'cues',
         words,
         notices: file.notices,
+        text,
       },
       playing: false,
     });

@@ -43,6 +43,8 @@ export interface ScriptState {
   title?: string;
   /** Extra beat-sheet columns to keep on export. */
   extraColumns?: string[];
+  /** The original file's text, saved with the project. */
+  text?: string;
 }
 
 export interface TimingState {
@@ -51,6 +53,8 @@ export interface TimingState {
   /** Timed words from the file (cue words are interpolated by character). */
   words: WordTiming[];
   notices: string[];
+  /** The original file's text, saved with the project. */
+  text?: string;
 }
 
 export interface AudioState {
@@ -61,6 +65,7 @@ export interface AudioState {
 
 export interface PendingReimport {
   fileName: string;
+  text: string;
   parsed: ParsedScript;
   plan: ReimportPlan;
 }
@@ -68,6 +73,7 @@ export interface PendingReimport {
 export type SettingsPatch = { [G in keyof Settings]?: Partial<Settings[G]> };
 
 export interface StudioState {
+  projectName: string;
   step: StepId;
   logo: LogoState | null;
   logoBusy: boolean;
@@ -146,7 +152,42 @@ export function mergeSettings(base: Settings, patch: SettingsPatch): Settings {
   return out as Settings;
 }
 
+/** A fresh project's state (New project resets to this). */
+export function initialProject(): Omit<StudioState, 'userFonts'> {
+  return {
+    projectName: 'Untitled',
+    step: 'script',
+    logo: null,
+    logoBusy: false,
+    logoError: null,
+    script: null,
+    beats: [],
+    acts: [],
+    styleBlock: '',
+    images: [],
+    imageReport: null,
+    assetsVersion: 0,
+    timing: null,
+    audio: null,
+    customStyles: [],
+    showSafeArea: false,
+    reimport: null,
+    settings: DEFAULT_SETTINGS,
+    seed: randomSeed(),
+    pins: [],
+    regionOrder: null,
+    actColours: {},
+    timingMode: 'estimate',
+    t: 0,
+    playing: false,
+    speed: 1,
+    showPath: true,
+    notice: null,
+  };
+}
+
 export const useStudio = create<StudioState & StudioActions>((set, get) => ({
+  projectName: 'Untitled',
   step: 'script',
   logo: null,
   logoBusy: false,

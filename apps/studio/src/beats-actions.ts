@@ -68,11 +68,11 @@ export function loadScriptText(name: string, text: string): LoadOutcome {
   const cur = st();
   if (cur.beats.length && cur.script && cur.script.kind !== 'placeholder') {
     const plan = diffScript(cur.beats, parsed);
-    useStudio.setState({ reimport: { fileName: name, parsed, plan } });
+    useStudio.setState({ reimport: { fileName: name, parsed, plan, text } });
     return { ok: true, message: plan.message, issues };
   }
   const built = buildBeats(parsed, cur.settings);
-  const script: ScriptState = { name, kind: 'script' };
+  const script: ScriptState = { name, kind: 'script', text };
   if (parsed.title) script.title = parsed.title;
   installBeats(built.beats, built.acts, script);
   return {
@@ -87,7 +87,7 @@ export function applyPendingReimport(): void {
   const r = cur.reimport;
   if (!r) return;
   const res = applyReimport(cur.beats, cur.acts, r.parsed, r.plan, cur.settings);
-  const script: ScriptState = { ...(cur.script as ScriptState), name: r.fileName };
+  const script: ScriptState = { ...(cur.script as ScriptState), name: r.fileName, text: r.text };
   if (r.parsed.title) script.title = r.parsed.title;
   installBeats(res.beats, res.acts, script, true);
 }
@@ -119,7 +119,7 @@ export function loadBeatSheetText(name: string, text: string): LoadOutcome {
   if (!sheet.columns.includes('text'))
     return { ok: false, message: 'Load the script first, or use a beat sheet with a text column.' };
   const { beats, acts } = beatsFromSheet(sheet, cur.settings);
-  installBeats(beats, acts, { name, kind: 'sheet', extraColumns: sheet.extraColumns });
+  installBeats(beats, acts, { name, kind: 'sheet', extraColumns: sheet.extraColumns, text });
   return { ok: true, message: `${beats.length} beats from the beat sheet.` };
 }
 

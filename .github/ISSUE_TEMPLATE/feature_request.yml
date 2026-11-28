@@ -1,0 +1,21 @@
+name: Feature idea
+description: Suggest something new for Hindsight.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The video you're making and where Hindsight gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        Hindsight stays local: no servers, accounts, telemetry or AI generation. Ideas already planned for after v1 are listed under "Good first issues" in CONTRIBUTING.md.

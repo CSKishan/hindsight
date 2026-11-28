@@ -22,6 +22,15 @@ const DEV_EXCEPTIONS: Record<string, string> = {
   'caniuse-lite': 'CC-BY-4.0', // browser data, via Babel in eslint-plugin-react-hooks
   minimatch: 'BlueOak-1.0.0', // via ESLint
   '@isaacs/nonrecursive-glob-match': 'BlueOak-1.0.0',
+  // Lighthouse (the accessibility gate, approved 2026-11-28): axe-core runs the audits; the BlueOak
+  // packages are file utilities; the Sentry SDK backs Lighthouse's opt-in error reporting (off).
+  'axe-core': 'MPL-2.0',
+  glob: 'BlueOak-1.0.0',
+  'graceful-fs': 'BlueOak-1.0.0',
+  'lru-cache': 'BlueOak-1.0.0',
+  minipass: 'BlueOak-1.0.0',
+  'path-scurry': 'BlueOak-1.0.0',
+  sentry: 'FSL-1.1-Apache-2.0',
 };
 
 /**

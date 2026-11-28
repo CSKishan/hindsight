@@ -1,10 +1,12 @@
-export const VERSION = '0.1.0';
+export const VERSION = '1.0.0';
 
 export { mulberry32, createRng } from './rng.ts';
 export type { Rng, SeededRng } from './rng.ts';
 
 export type * from './schema.ts';
 export { parseSettings, DEFAULT_SETTINGS, SettingsSchema } from './settings.ts';
+export * from './settings-help.ts';
+export * from './project-file.ts';
 export type { Settings, SettingsInput } from './settings.ts';
 
 export * from './text/numbers.ts';
@@ -52,4 +54,5 @@ export * from './layout/logo-layout.ts';
 export * from './path/plan.ts';
 export * from './camera/easing.ts';
 export * from './camera/timeline.ts';
+export * from './camera/presets.ts';
 export * from './path/project-path.ts';

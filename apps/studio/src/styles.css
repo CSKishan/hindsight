@@ -866,13 +866,13 @@ tr.warn-row {
   padding: 1px 6px;
   border-radius: 999px;
   color: #fff;
-  background: #2fa36b;
+  background: #1d6b45; /* white text at ≥ 4.5:1 */
 }
 .badge.medium {
-  background: #c98a00;
+  background: #7a5200;
 }
 .badge.low {
-  background: #e0523f;
+  background: #a8281d;
 }
 .filmstrip {
   list-style: none;
@@ -1024,4 +1024,64 @@ button.link {
   height: 100%;
   background: var(--ink);
   transition: width 0.2s;
+}
+
+/* M7: project bar, messages, dialogs, errors */
+.projectbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+.project-name {
+  font-weight: 600;
+  min-width: 160px;
+  max-width: 260px;
+}
+.save-status {
+  color: var(--muted);
+}
+.messages {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 20px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--act4);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 13.5px;
+}
+.messages ul {
+  margin: 0;
+  padding-left: 18px;
+}
+dialog.confirm {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 20px;
+  max-width: 440px;
+  background: var(--surface);
+  color: var(--ink);
+}
+dialog.confirm::backdrop {
+  background: rgba(15, 20, 28, 0.45);
+}
+dialog.confirm h2 {
+  margin-bottom: 8px;
+}
+dialog.confirm p {
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+.btn.danger {
+  background: #b3261e;
+  border-color: #b3261e;
+  color: #fff;
+}
+.error-card {
+  border-color: #b3261e;
 }

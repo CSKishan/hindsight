@@ -22,17 +22,19 @@
     "samples": "tsx scripts/gen-samples.ts",
     "samples:check": "tsx scripts/gen-samples.ts --check",
     "licenses:check": "tsx scripts/check-licenses.ts",
-    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm samples:check && pnpm licenses:check"
+    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm samples:check && pnpm licenses:check",
+    "a11y": "pnpm --filter @hindsight/studio a11y"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^24.0.0",
     "@hindsight/core": "workspace:*",
+    "@types/node": "^24.0.0",
     "eslint": "^10.0.0",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.4.0",
     "hindsight-cli": "workspace:*",
+    "lighthouse": "^13.6.0",
     "prettier": "^3.10.1",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",

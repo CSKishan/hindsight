@@ -91,6 +91,7 @@ export function LayoutStep({ result }: { result: DeriveResult }) {
               hint: 'The script’s acts, in order along one path.',
             },
           ]}
+          setting="acts.source"
           onChange={(v) => st.setSettings({ acts: { source: v } })}
         />
         <fieldset>

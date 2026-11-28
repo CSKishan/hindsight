@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to Hindsight. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-11-28
+
+The first release: the Studio on GitHub Pages, and the CLI built from source.
+
+### Studio
+
+- **Script:** import script.md or beats.csv, the beat sheet table with real or estimated durations, inline split and merge, the re-import diff with stable beat ids, frozen numbering, and beats.csv and tts.txt exports.
+- **Prompts:** the style block, the template, per-beat scenes and overrides, a live preview, a scene import from beats.csv, and prompts.jsonl and prompts.txt exports.
+- **Logo:** SVG, PNG or WebP by upload, paste or URL; the mask, the palette, the colour count and the background colour.
+- **Layout and path:** exactly one tile per beat in the logo's shape, legibility warnings, acts from logo colours or the script, act order, pins by drag-and-swap, path quality and Re-plan.
+- **Images:**
+  - bulk import with automatic ordering (beat numbers in names, embedded ComfyUI and A1111 prompts, generator counters, file times);
+  - a review screen with confidence badges and flags;
+  - drag to assign or swap, replace with history, shifts and an unassigned tray;
+  - mapping.csv and a zip of renamed copies.
+- **Voiceover and timing:**
+  - character, word, SRT or VTT timings aligned to the script, with the match rate and unmatched passages;
+  - speaking-rate calibration;
+  - the audio clock drives the preview.
+- **Subtitles:**
+  - seven presets (Clean pill, Outline bold, Karaoke, Pop words, Lower third, Typewriter, Minimal) for 16:9 and 9:16;
+  - a full style editor, custom styles saved in the browser and as JSON, and user fonts;
+  - the safe-area guide;
+  - SRT, VTT and ASS exports.
+- **Camera and reveal:**
+  - Calm, Default and Lively presets, and move timings;
+  - visibility modes (all, appear, sealed);
+  - the wash, the wordmark and the mid-video peek.
+- **Export:**
+  - H.264 MP4 (or VP9 WebM) from 720p to 2160p at 24–60 fps, the whole video or a range;
+  - subtitle burn-in;
+  - streaming to disk, progress and cancel;
+  - the slot map PNG.
+- **Projects:** autosave in the browser, Save and Open as `.hindsight` files, versioned migrations, and New project with confirmation.
+- **Interface:** keyboard shortcuts, tooltips from the settings reference, error recovery, and a Lighthouse accessibility score of 100 on every step.
+
+### CLI
+
+- `hindsight beats`, `prompts`, `align`, `images` and `check`, sharing the Studio's core. The CLI writes new files and never changes its inputs.

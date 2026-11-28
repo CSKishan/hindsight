@@ -1,4 +1,5 @@
-/** Small labelled form controls used by the step panels. */
+/** Small labelled form controls used by the step panels. `setting` adds the SPEC §13 help as a tooltip. */
+import { settingHelp } from '@hindsight/core';
 import { useId } from 'react';
 
 export function Range(props: {
@@ -10,11 +11,13 @@ export function Range(props: {
   onChange: (v: number) => void;
   format?: (v: number) => string;
   hint?: string;
+  setting?: string;
 }) {
   const id = useId();
   const fmt = props.format ?? ((v: number) => String(v));
+  const help = props.setting ? settingHelp(props.setting) : undefined;
   return (
-    <div className="field">
+    <div className="field" title={help}>
       <label className="row" htmlFor={id}>
         <span className="label">{props.label}</span>
         <input
@@ -39,9 +42,10 @@ export function Radios<T extends string>(props: {
   value: T;
   options: Array<{ value: T; label: string; hint?: string }>;
   onChange: (v: T) => void;
+  setting?: string;
 }) {
   return (
-    <fieldset>
+    <fieldset title={props.setting ? settingHelp(props.setting) : undefined}>
       <legend>{props.legend}</legend>
       {props.options.map((o) => (
         <label key={o.value} className="radio">
@@ -67,10 +71,12 @@ export function Select<T extends string>(props: {
   value: T;
   options: Array<{ value: T; label: string }>;
   onChange: (v: T) => void;
+  setting?: string;
 }) {
   const id = useId();
+  const help = props.setting ? settingHelp(props.setting) : undefined;
   return (
-    <label className="row field" htmlFor={id}>
+    <label className="row field" htmlFor={id} title={help}>
       <span className="label">{props.label}</span>
       <select id={id} value={props.value} onChange={(e) => props.onChange(e.target.value as T)}>
         {props.options.map((o) => (

@@ -41,6 +41,7 @@ export function Controls({ result }: { result: DeriveResult }) {
           name="vis"
           value={mode}
           options={VISIBILITY_OPTIONS}
+          setting="visibility.mode"
           onChange={(v) => setSettings({ visibility: { mode: v } })}
         />
         <fieldset>
@@ -53,6 +54,7 @@ export function Controls({ result }: { result: DeriveResult }) {
             step={0.01}
             format={(v) => `${Math.round(v * 100)}%`}
             hint="of the screen width. Lower values let neighbouring tiles peek in at the edges."
+            setting="camera.fill"
             onChange={(v) => setSettings({ camera: { fill: v } })}
           />
           <label className="row">
