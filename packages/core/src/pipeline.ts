@@ -12,11 +12,14 @@ import {
   type OrderResult,
   orderImages,
 } from './images/order.ts';
+import { effectiveStyle } from './image-styles.ts';
 import {
   composePrompts,
+  DEFAULT_TEMPLATE,
   filenamePrefix,
   parsePromptsJsonl,
   toPromptsJsonl,
+  toPromptsMarkdown,
   toPromptsTxt,
 } from './prompts.ts';
 import type { Act, Beat, OrderMode, SubtitleCue } from './schema.ts';
@@ -66,9 +69,16 @@ export function runBeats(scriptText: string, settings: Settings): BeatsStep {
 export interface PromptsStep {
   jsonl: string;
   txt: string;
+  /** A readable brief (prompts.md). */
+  md: string;
   warnings: string[];
 }
 
+/**
+ * Prompts from a beat sheet. With settings.prompts.imageStyle set to a built-in style, that style
+ * replaces `styleBlock` (which may then be empty) and brings its own template unless `template`
+ * differs from the default.
+ */
 export function runPrompts(
   beatsCsv: string,
   styleBlock: string,
@@ -77,10 +87,22 @@ export function runPrompts(
 ): PromptsStep {
   const sheet = readBeatSheet(beatsCsv);
   const { beats, acts } = beatsFromSheet(sheet, settings);
-  const prompts = composePrompts(beats, acts, styleBlock, template);
+  const eff = effectiveStyle(
+    { imageStyle: settings.prompts.imageStyle, template },
+    styleBlock,
+    DEFAULT_TEMPLATE,
+  );
+  const prompts = composePrompts(beats, acts, eff.block, eff.template);
+  const opts = {
+    seedSalt: settings.prompts.seedSalt,
+    width: settings.prompts.width,
+    height: settings.prompts.height,
+    imageStyle: eff.style?.id ?? 'custom',
+  };
   return {
-    jsonl: toPromptsJsonl(prompts, beats, acts),
+    jsonl: toPromptsJsonl(prompts, beats, acts, opts),
     txt: toPromptsTxt(prompts),
+    md: toPromptsMarkdown(prompts, beats, acts, { ...opts, style: eff.style }),
     warnings: prompts.filter((p) => p.warning).map((p) => p.warning as string),
   };
 }

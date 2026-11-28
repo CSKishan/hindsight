@@ -99,6 +99,36 @@ describe('end to end on the samples (M1 acceptance)', () => {
     expect(read(join(tmp, 'prompts.txt')).trim().split('\n')).toHaveLength(60);
   });
 
+  it('prompts: uses a built-in image style, a seed salt and writes prompts.md', async () => {
+    const r = await run(
+      'prompts',
+      'beats.csv',
+      '-o',
+      'styled.jsonl',
+      '--md',
+      'styled.md',
+      '--image-style',
+      'oil-painting',
+      '--seed-salt',
+      '7',
+    );
+    expect(r.code).toBe(1); // no scenes yet
+    const lines = read(join(tmp, 'styled.jsonl'))
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { prompt: string; style: string; seed: number });
+    expect(lines).toHaveLength(60);
+    expect(lines[0]?.prompt.startsWith('Dramatic oil painting on canvas')).toBe(true);
+    expect(lines[0]?.style).toBe('oil-painting');
+    expect(read(join(tmp, 'styled.md'))).toContain('style: Oil painting (`oil-painting`)');
+    const bad = await run('prompts', 'beats.csv', '-o', 'x.jsonl', '--image-style', 'nope');
+    expect(bad.code).toBe(2);
+    expect(bad.err).toMatch(/no image style "nope"/);
+    const none = await run('prompts', 'beats.csv', '-o', 'x.jsonl');
+    expect(none.code).toBe(2);
+    expect(none.err).toMatch(/--image-style/);
+  });
+
   it('align: refuses to overwrite its input', async () => {
     const r = await run('align', 'beats.csv', sample('demo/timings.words.json'), '-o', 'beats.csv');
     expect(r.code).toBe(2);

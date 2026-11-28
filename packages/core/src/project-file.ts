@@ -50,6 +50,8 @@ export interface ProjectFile {
     file?: string;
   } | null;
   audio: { fileName: string; duration: number; file: string } | null;
+  /** The music bed (added after 1.0; absent in older files). */
+  music?: { fileName: string; duration: number; file: string } | null;
   customStyles: SubtitleStyle[];
   userFonts: Array<{ family: string; fileName: string; file: string }>;
   /** Where the user was: restored on reload, harmless to ignore. */
@@ -114,6 +116,10 @@ const V1 = z.object({
     })
     .nullable(),
   audio: z.object({ fileName: z.string(), duration: z.number(), file: z.string() }).nullable(),
+  music: z
+    .object({ fileName: z.string(), duration: z.number(), file: z.string() })
+    .nullable()
+    .optional(),
   customStyles: z.array(SubtitleStyleSchema),
   userFonts: z.array(z.object({ family: z.string(), fileName: z.string(), file: z.string() })),
   view: z

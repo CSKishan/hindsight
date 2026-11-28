@@ -41,27 +41,29 @@ script → beat sheet → voiceover → timings → scene descriptions → promp
 The Studio walks you through nine steps:
 
 1. **Script.** Import the script, check every beat's length, and split or merge beats.
-2. **Prompts.** Write a style block once, and export one prompt per beat for your image generator.
+2. **Prompts.** Pick one of 10 image styles (or write your own), describe each beat's scene, and export one prompt per beat for your image generator, each with a fixed seed and file name. Switching the style redraws the whole video from the same scenes.
 3. **Logo.** Upload the logo and check its mask and colours.
 4. **Layout and path.** One tile per beat, in the shape of the logo. Choose where acts come from, pin beats to tiles, and re-plan the path.
 5. **Images.** Drop in a folder of images. They are matched to beats by filename, by the prompt embedded in the image, by generator counter or by time. Review the result and fix anything by dragging.
-6. **Voiceover and timing.** Load the audio and its timestamps; Hindsight aligns them to the script.
+6. **Voiceover and timing.** Load the audio and its timestamps; Hindsight aligns them to the script. Add a music bed that dips under the voice.
 7. **Subtitles.** Choose from 7 presets or make your own style. Export SRT, VTT or ASS, or burn them into the video.
-8. **Camera and reveal.** Choose a camera feel (Calm, Default or Lively), the visibility mode, the wash and the wordmark.
-9. **Export.** Render an MP4 (H.264) at up to 4K, the whole video or a range, plus a slot map, beat sheet and subtitle files.
+8. **Camera and reveal.** Choose a camera feel (Calm, Default or Lively), the logo shape (Free, or Uniform for an exact straight-edged logo), the visibility mode, the wash and the wordmark.
+9. **Export.** Render an MP4 (H.264, with the voice and music mixed in) at up to 4K, the whole video or a range, plus a thumbnail, slot map, beat sheet and subtitle files.
 
-Your project autosaves in the browser. **Save** downloads a `.hindsight` file you can open anywhere.
+Your project autosaves in the browser. **Save** downloads a `.hindsight` file you can open anywhere. **Save profile** keeps a channel's look (camera, subtitles, image style, sound, reveal) to apply to every new video.
 
 ## Make videos from Claude (MCP)
 
 Hindsight includes a local MCP server. With it, Claude can:
 
-- load your script and logo;
-- write scenes and prompts;
-- place your images and sync to the voiceover;
-- choose the look, show you frames, and render the MP4.
+- write and check the script in Hindsight's format (`check_script`, the `write_script` prompt);
+- write a scene for every beat and switch between 10 image styles;
+- place your images, sync to the voiceover and add music;
+- choose the look, show you frames, and render the MP4 with sound and a thumbnail;
+- open the Studio in a window so you can watch and adjust (`show_studio`);
+- build a whole video from a recipe in one call (`build_video`).
 
-It runs the real Studio in a headless Chrome or Edge on your computer.
+It runs the real Studio in Chrome or Edge on your computer.
 
 ```sh
 pnpm install && pnpm build
@@ -76,10 +78,11 @@ The text steps also run without a browser:
 
 ```sh
 hindsight beats   script.md -o beats.csv --tts tts.txt          # beats, estimates, warnings
-hindsight prompts beats.csv -o prompts.jsonl --style style.txt  # one prompt per beat
+hindsight prompts beats.csv -o prompts.jsonl --image-style documentary  # one prompt per beat
 hindsight align   beats.csv timings.json -o beats.timed.csv --srt subs.srt
 hindsight images  ./renders --beats beats.csv -o mapping.csv --copy-to ./renamed
 hindsight check   beats.csv                                     # what to fix before rendering
+hindsight render  recipe.json                                   # a whole video, no Claude needed
 ```
 
 The CLI isn't on npm yet. Build it from this repo (see below) and run it as `npx hindsight` in the repo, or `node packages/cli/bin/hindsight.js` from anywhere. It never changes your files: it writes new ones.

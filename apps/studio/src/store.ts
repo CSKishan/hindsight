@@ -4,13 +4,14 @@ import {
   type Beat,
   DEFAULT_SETTINGS,
   type ImageRef,
+  mergeSettingsPatch,
   type OrderReport,
   type ParsedScript,
   type Pin,
   type ReimportPlan,
   type RgbaImage,
   type Settings,
-  SettingsSchema,
+  type SettingsPatch,
   type SubtitleStyle,
   type WordTiming,
 } from '@hindsight/core';
@@ -70,7 +71,7 @@ export interface PendingReimport {
   plan: ReimportPlan;
 }
 
-export type SettingsPatch = { [G in keyof Settings]?: Partial<Settings[G]> };
+export type { SettingsPatch };
 
 export interface StudioState {
   projectName: string;
@@ -90,6 +91,8 @@ export interface StudioState {
   assetsVersion: number;
   timing: TimingState | null;
   audio: AudioState | null;
+  /** The music bed (mixed under the voice in exports). */
+  music: AudioState | null;
   customStyles: SubtitleStyle[];
   userFonts: Array<{ family: string; fileName: string }>;
   showSafeArea: boolean;
@@ -140,17 +143,8 @@ export function randomSeed(): number {
  * Merges a patch group by group and validates each changed group, so unchanged groups keep
  * their identity (the derive stages memoise on them).
  */
-export function mergeSettings(base: Settings, patch: SettingsPatch): Settings {
-  const out = { ...base } as Record<string, unknown>;
-  const shape = SettingsSchema.shape as Record<string, { parse(v: unknown): unknown }>;
-  for (const [group, values] of Object.entries(patch)) {
-    if (!values) continue;
-    const schema = shape[group];
-    if (!schema) continue;
-    out[group] = schema.parse({ ...(base as Record<string, object>)[group], ...values });
-  }
-  return out as Settings;
-}
+export const mergeSettings = (base: Settings, patch: SettingsPatch): Settings =>
+  mergeSettingsPatch(base, patch);
 
 /** A fresh project's state (New project resets to this). */
 export function initialProject(): Omit<StudioState, 'userFonts'> {
@@ -169,6 +163,7 @@ export function initialProject(): Omit<StudioState, 'userFonts'> {
     assetsVersion: 0,
     timing: null,
     audio: null,
+    music: null,
     customStyles: [],
     showSafeArea: false,
     reimport: null,
@@ -201,6 +196,7 @@ export const useStudio = create<StudioState & StudioActions>((set, get) => ({
   assetsVersion: 0,
   timing: null,
   audio: null,
+  music: null,
   customStyles: [],
   userFonts: [],
   showSafeArea: false,

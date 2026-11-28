@@ -24,7 +24,16 @@ export const BeatsSettings = z
   .prefault({});
 
 export const PromptSettings = z
-  .object({ template: z.string().default('{style}\n\n{scene}') })
+  .object({
+    template: z.string().default('{style}\n\n{scene}'),
+    /** A built-in image style id (see IMAGE_STYLES), or 'custom' for the project's own style block. */
+    imageStyle: z.string().default('custom'),
+    /** Changes every beat's seed at once (a fresh batch of images from the same prompts). */
+    seedSalt: z.number().int().min(0).max(4294967295).default(0),
+    /** Image size suggested to the generator in prompts.jsonl (Krea 2: 2048×1152 for 16:9). */
+    width: z.number().int().min(256).max(8192).default(2048),
+    height: z.number().int().min(256).max(8192).default(1152),
+  })
   .prefault({});
 
 export const TimingSettings = z
@@ -101,6 +110,12 @@ export const RevealSettings = z
     wordmarkColour: z.string().default('#151a22'),
     peek: z.boolean().default(false),
     peekAt: num(0.5, 0.1, 0.9),
+    /**
+     * free: the tiles alone make the shape (brick rows, edges follow the tiles).
+     * uniform: straight rows, and at the reveal the tiles are cut to the logo's exact outline and
+     * take its exact colours, so the logo reads as the real mark.
+     */
+    shape: z.enum(['free', 'uniform']).default('free'),
   })
   .prefault({});
 
@@ -157,6 +172,27 @@ export const ExportSettings = z
   })
   .prefault({});
 
+export const AudioSettings = z
+  .object({
+    /** Put the voiceover in the exported video. */
+    includeVoice: z.boolean().default(true),
+    /** Put the music bed in the exported video. */
+    includeMusic: z.boolean().default(true),
+    /** dB. */
+    voiceGain: num(0, -24, 12),
+    /** dB, the music level with no voice. */
+    musicGain: num(-16, -48, 6),
+    /** dB the music drops while the voice speaks. */
+    duck: num(10, 0, 40),
+    /** Seconds the music takes to dip before speech, and to come back after it. */
+    duckAttack: num(0.25, 0, 3),
+    duckRelease: num(0.8, 0, 5),
+    /** Seconds of music fade at the start and the end of the video. */
+    musicFadeIn: num(1.5, 0, 20),
+    musicFadeOut: num(3, 0, 30),
+  })
+  .prefault({});
+
 export const SettingsSchema = z.object({
   beats: BeatsSettings,
   prompts: PromptSettings,
@@ -172,6 +208,7 @@ export const SettingsSchema = z.object({
   reveal: RevealSettings,
   look: LookSettings,
   export: ExportSettings,
+  audio: AudioSettings,
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;

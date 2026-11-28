@@ -16,7 +16,7 @@ import { decodeImage, imageFile, storeImage } from '../assets.ts';
 import { download } from '../files.ts';
 import { live, onLive } from '../live.ts';
 import { LogoLoadError, loadLogoBlob } from '../logo.ts';
-import { attachAudio, jumpTo } from '../player.ts';
+import { attachAudio, attachMusic, jumpTo } from '../player.ts';
 import { initialProject, type StepId, useStudio } from '../store.ts';
 import { addUserFont, userFontData } from '../styles.ts';
 import { clearAutosave, fileStore, readProjectJson, writeProjectJson } from './storage.ts';
@@ -108,6 +108,18 @@ export async function snapshot(): Promise<{ project: ProjectFile; blobs: Project
     };
   }
 
+  let music: ProjectFile['music'] = null;
+  if (s.music) {
+    const m = s.music;
+    music = {
+      fileName: m.fileName,
+      duration: m.duration,
+      file: add(`audio/music.${ext(m.fileName, 'mp3')}`, `music:${m.url}`, () =>
+        fetch(m.url).then((r) => r.blob()),
+      ),
+    };
+  }
+
   const userFonts: ProjectFile['userFonts'] = [];
   for (const f of s.userFonts) {
     const data = userFontData.get(f.family);
@@ -142,6 +154,7 @@ export async function snapshot(): Promise<{ project: ProjectFile; blobs: Project
     imageReport: s.imageReport,
     timing,
     audio,
+    music,
     customStyles: s.customStyles,
     userFonts,
     view: {
@@ -189,8 +202,11 @@ async function restoreInto(
   const text = async (path?: string) => (path ? (await getFile(path))?.text() : undefined);
   useStudio.getState().setPlaying(false);
   await attachAudio(null);
+  await attachMusic(null);
   const prevAudio = st().audio;
   if (prevAudio) URL.revokeObjectURL(prevAudio.url);
+  const prevMusic = st().music;
+  if (prevMusic) URL.revokeObjectURL(prevMusic.url);
   const prevLogo = st().logo;
   if (prevLogo) URL.revokeObjectURL(prevLogo.previewUrl);
   const library = st().customStyles.filter((c) => !project.customStyles.some((p) => p.id === c.id));
@@ -294,6 +310,21 @@ async function restoreInto(
     }
   }
 
+  if (project.music) {
+    const blob = await getFile(project.music.file);
+    if (!blob) problems.push('The music file is missing.');
+    else {
+      const url = URL.createObjectURL(blob);
+      try {
+        const duration = await attachMusic(url);
+        useStudio.setState({ music: { fileName: project.music.fileName, url, duration } });
+      } catch {
+        URL.revokeObjectURL(url);
+        problems.push('The music couldn’t be played in this browser.');
+      }
+    }
+  }
+
   const t = project.view?.t ?? 0;
   if (t > 0) seekWhenReady(t);
 }
@@ -351,8 +382,10 @@ export async function openProjectFile(file: Blob): Promise<string[]> {
 
 export async function newProject(): Promise<void> {
   await attachAudio(null);
+  await attachMusic(null);
   const cur = st();
   if (cur.audio) URL.revokeObjectURL(cur.audio.url);
+  if (cur.music) URL.revokeObjectURL(cur.music.url);
   if (cur.logo) URL.revokeObjectURL(cur.logo.previewUrl);
   const library = cur.customStyles;
   await clearAutosave();

@@ -1,6 +1,6 @@
 /** Voiceover audio and timing files (SPEC §5 step 6, §8.6). */
 import { parseTimingFile, TimingParseError, timingWords } from '@hindsight/core';
-import { attachAudio } from './player.ts';
+import { attachAudio, attachMusic } from './player.ts';
 import { useStudio } from './store.ts';
 
 const st = () => useStudio.getState();
@@ -50,6 +50,28 @@ export function clearAudio(): void {
   void attachAudio(null);
   if (old) URL.revokeObjectURL(old.url);
   useStudio.setState({ audio: null, playing: false });
+}
+
+/** Loads the music bed: it loops under the voice in the preview and the export. */
+export async function loadMusic(file: File): Promise<string | null> {
+  const url = URL.createObjectURL(file);
+  try {
+    const duration = await attachMusic(url);
+    const old = st().music;
+    if (old) URL.revokeObjectURL(old.url);
+    useStudio.setState({ music: { fileName: file.name, url, duration }, playing: false });
+    return null;
+  } catch {
+    URL.revokeObjectURL(url);
+    return "That music file couldn't be played in this browser. Try MP3, WAV or M4A.";
+  }
+}
+
+export function clearMusic(): void {
+  const old = st().music;
+  void attachMusic(null);
+  if (old) URL.revokeObjectURL(old.url);
+  useStudio.setState({ music: null, playing: false });
 }
 
 export function applyWpm(wpm: number): void {

@@ -43,21 +43,27 @@ In Studio step 6, load the audio for preview and the timing file. Hindsight alig
 
 ## 3. Describe the scenes and write the prompts
 
-Each beat needs a picture. Fill in the `scene` column, either by hand in the Prompts step or by exporting `beats.csv` and filling it in elsewhere (a spreadsheet, or an LLM of your choice), then importing it back. A beat without a scene uses its spoken text.
+Each beat needs a picture. Fill in the `scene` column, either by hand in the Prompts step or by exporting `beats.csv` and filling it in elsewhere (a spreadsheet, or an LLM of your choice), then importing it back. A beat without a scene uses its spoken text. Write scenes style-neutral, as the [writing guide](writing.md#scenes-what-each-image-shows) describes, so any style can draw them.
 
-Write one **style block**, a paragraph that fixes the look of every image, and keep the template `{style}\n\n{scene}` or adjust it. Export `prompts.jsonl` (Studio step 2, or `hindsight prompts beats.csv -o prompts.jsonl --style style.txt`). Each line looks like this:
+Pick an **image style**: one of the 10 built-in styles (documentary photo, archival, mid-century, editorial vector, clay diorama, oil painting, ligne claire, noir, risograph, paper cut-out), or your own **style block**. Switching the style re-renders every prompt with the same scenes. Export `prompts.jsonl` and the readable `prompts.md` (Studio step 2, or `hindsight prompts beats.csv -o prompts.jsonl --md prompts.md --image-style documentary`). Each line looks like this:
 
 ```json
 {
   "beat_id": "b_7f3a2c",
   "number": "37",
   "filename_prefix": "beat_037",
-  "prompt": "…",
+  "prompt": "Cinematic documentary photograph, shot on a full-frame camera with a 35mm lens. Two young men lean over a desk… Natural, motivated light…",
   "aspect": "16:9",
   "act": "The garage",
-  "act_colour_hex": "#f0b429"
+  "act_colour_hex": "#f0b429",
+  "seed": 3021840721,
+  "width": 2048,
+  "height": 1152,
+  "style": "documentary"
 }
 ```
+
+`seed` is fixed per beat (re-running gives the same image; **New seeds** changes them all), and `width`/`height` are the suggested size (2048×1152 suits Krea 2 Turbo).
 
 ## 4. Generate the images
 
@@ -70,29 +76,41 @@ Generate one 16:9 image per beat, in any tool. Hindsight can place them automati
 
 ### Example: a ComfyUI batch from prompts.jsonl
 
-This script queues one ComfyUI job per beat through ComfyUI's HTTP API. It sets the prompt text and the `SaveImage` filename prefix, so the files come back as `beat_037_00001_.png` and match by name. Export your workflow with **Save (API format)** first, then set the two node ids below to your positive-prompt `CLIPTextEncode` node and your `SaveImage` node.
+This script queues one ComfyUI job per beat through ComfyUI's HTTP API. It sets the prompt text, the seed and image size from `prompts.jsonl`, and the `SaveImage` filename prefix, so the files come back as `beat_037_00001_.png` and match by name. Export your workflow with **Save (API format)** first (for Krea 2 Turbo, start from ComfyUI's "Text to Image (Krea-2 Turbo)" template), then set the node ids below.
 
 ```python
 # comfy_batch.py: queue one ComfyUI job per line of prompts.jsonl
-import json, random, urllib.request
+# Usage: python comfy_batch.py prompts.jsonl [beat_037 beat_052 …]  (optional: only these beats)
+import json, sys, urllib.request
 
 COMFY = "http://127.0.0.1:8188"
 WORKFLOW = json.load(open("workflow_api.json"))
-PROMPT_NODE = "6"   # your positive CLIPTextEncode node id
+PROMPT_NODE = "6"   # your positive prompt (text encoder) node id
 SAVE_NODE = "9"     # your SaveImage node id
+LATENT_NODE = "5"   # your empty latent image node id (width/height), or None
+only = set(sys.argv[2:])
 
-for line in open("prompts.jsonl", encoding="utf-8"):
+for line in open(sys.argv[1] if len(sys.argv) > 1 else "prompts.jsonl", encoding="utf-8"):
     beat = json.loads(line)
+    if only and beat["filename_prefix"] not in only:
+        continue
     wf = json.loads(json.dumps(WORKFLOW))  # a fresh copy per job
     wf[PROMPT_NODE]["inputs"]["text"] = beat["prompt"]
     wf[SAVE_NODE]["inputs"]["filename_prefix"] = beat["filename_prefix"]
-    for node in wf.values():  # a new seed per image, if the workflow has a sampler
+    if LATENT_NODE:
+        wf[LATENT_NODE]["inputs"]["width"] = beat.get("width", 2048)
+        wf[LATENT_NODE]["inputs"]["height"] = beat.get("height", 1152)
+    for node in wf.values():  # the beat's own seed: re-running gives the same image
         if "seed" in node.get("inputs", {}):
-            node["inputs"]["seed"] = random.randrange(2**32)
+            node["inputs"]["seed"] = beat["seed"]
+        if "noise_seed" in node.get("inputs", {}):
+            node["inputs"]["noise_seed"] = beat["seed"]
     body = json.dumps({"prompt": wf}).encode()
     req = urllib.request.Request(f"{COMFY}/prompt", body, {"Content-Type": "application/json"})
     print(beat["filename_prefix"], urllib.request.urlopen(req).read().decode())
 ```
+
+For Krea 2 Turbo use 8 steps, CFG 1.0 and no negative prompt; the [writing guide](writing.md#generating-with-krea-2-turbo-in-comfyui) has the rest. To redo a few images, pass their names (`beat_037`); for a whole fresh batch, click **New seeds** in the Prompts step and export again.
 
 Even without the prefix, ComfyUI embeds the prompt in each PNG, so Hindsight can match the images by prompt.
 
@@ -120,7 +138,11 @@ For long-form video, upload the **VTT** to YouTube as captions: viewers can turn
 
 Choose the aspect, resolution (720p to 2160p), frame rate, bitrate and range, and whether to burn in subtitles. Chrome and Edge can write straight into the file as it renders, which is best for long videos. Other browsers build the file in memory, so export a long video in ranges there.
 
-The MP4 has no audio track, but its timing matches the voiceover exactly. Put the two together in your editor, start both at 0, and add music there.
+The MP4 carries the sound: the voiceover, plus a **music bed** if you load one in step 6. The music loops, dips while the voice speaks, and fades in and out with the video; set the levels under **Mix**. Untick **Voice in the video** or **Music in the video** to leave either out (for example, to mix in an editor instead).
+
+Export a **thumbnail** too (Export step): the finished reveal at 1280×720, with the logo on one side and your title on the other.
+
+To repeat the same look on every video of a channel, **Save profile** in the header and **Apply profile** on the next project (or `apply_profile` from Claude). A profile carries the camera, subtitles, reveal shape, image style, sound mix and export settings, but not per-video things like the wordmark.
 
 Also export the **slot map PNG** (every tile with its beat number, which is handy for planning) and keep the **`.hindsight` project file** (header → Save). It holds everything you need to come back and change a beat later.
 

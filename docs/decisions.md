@@ -521,3 +521,27 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 - **Decision:** Added `apps/studio/vercel.json` next to the root one. Its commands run from `apps/studio`: `pnpm install --frozen-lockfile`, `pnpm run build`, output `dist`.
 - **Reason:** The Vercel project ("studio") has its Root Directory set to `apps/studio`, and Vercel reads `vercel.json` only from the Root Directory. The root file was ignored and builds failed with "No Output Directory named dist found". With a file in each place, the deploy works whichever Root Directory a project uses.
 - **Alternatives:** Ask for the Root Directory to be changed to the repository root (a dashboard setting outside the repo, easy to undo by accident), or keep only the `apps/studio` file (breaks imports that use the root).
+
+### 2026-11-28: Sound in the export, mixed in the worker
+
+- **Decision:** The export now carries the voiceover and an optional music bed. The worker decodes both with Mediabunny (WebCodecs), resamples them to 48 kHz stereo with a streaming cubic resampler (`core/audio/mix.ts`), applies the levels, ducking and fades, and encodes AAC (Opus where AAC isn't available), 192 kbps, in 0.5 s blocks kept just ahead of the frames.
+- **Reason:** Muxing in an editor was the last manual step between Hindsight and a finished video. Decoding in blocks keeps memory flat for long videos; a whole-file `decodeAudioData` of a 15-minute voiceover would use hundreds of MB. Ducking uses the timing file's words (merged into phrases), so the preview and the export make the same mix without analysing the audio.
+- **Alternatives:** OfflineAudioContext on the main thread (simple, but holds the whole mix in memory); ffmpeg after export (an external tool, and outside the browser).
+
+### 2026-11-28: Ten built-in image styles, shaped for Krea 2 Turbo
+
+- **Decision:** `core/image-styles.ts` holds 10 styles. Each is a prose block whose first sentence is the medium; the image-style template is `{medium} {scene}` then `{look}` and a fixed framing sentence. `settings.prompts.imageStyle` picks one or `custom` (the project's block). Scenes stay style-neutral, so switching styles never touches them. prompts.jsonl gains a per-beat `seed` (FNV-1a of the beat id mixed with `seedSalt`), `width`/`height` (2048×1152) and `style`.
+- **Reason:** Krea 2 guides agree on natural sentences, the medium first, a style shorter than the subject, and no negative prompts at CFG 1. Seeds from beat ids make re-runs reproducible and survive re-ordering.
+- **Alternatives:** Keyword-list styles (weaker on prose-trained models); random seeds in the batch script (not reproducible); styles as editable data files (more moving parts for the same result).
+
+### 2026-11-28: The Uniform reveal cuts the tiles to the logo at render time
+
+- **Decision:** `reveal.shape: 'uniform'` does two things. The layout uses straight rows (brick offset 0). At the reveal, the renderer draws the tiles on their own layer, masks them with the logo (fading the mask in with the pull-back), tints them with the logo's palette colours per pixel, and draws the logo itself underneath to fill the gaps. `free` (the default) is unchanged, and so is its golden frame.
+- **Reason:** With an exact tile count N, no arrangement of identical 16:9 tiles can trace an arbitrary logo, so a layout-only fix still leaves ragged edges and missing corners (the Microsoft-style four squares showed it). Cutting and tinting at render time gives the exact mark for any N and any logo, while the tiles still read as a mosaic.
+- **Alternatives:** Only a stricter layout (better rows, still not the real outline); cross-fading to the logo image at the end (loses the "made of the scenes" effect).
+
+### 2026-11-28: Channel profiles, recipes and a visible Studio for the MCP
+
+- **Decision:** A channel profile is a JSON of setting groups plus an optional style block and custom subtitle styles, minus per-video settings (wordmark text, range, anchor beat, colour count). A recipe JSON names a video's inputs and outputs, and `runRecipe` builds it through the same Studio session the MCP tools use: `build_video`, `hindsight-mcp render` and `hindsight render` (which hands off to the MCP bundle). `show_studio` relaunches the browser headed (or headless), carrying the project over through a saved `.hindsight` file.
+- **Reason:** "Make the next episode" should be repeatable: the profile fixes the look, the recipe fixes the steps, and the user can still watch and adjust in a real Studio window. Reusing the MCP session keeps one renderer for everything.
+- **Alternatives:** A Node-only renderer (a second code path to keep identical); a chat panel inside the Studio or a hosted MCP server for claude.ai (both break the no-AI and no-server rules).

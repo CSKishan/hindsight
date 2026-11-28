@@ -46,12 +46,13 @@ Running one test file: `pnpm vitest run packages/core/src/rng.test.ts`.
 ```
 packages/core/     @hindsight/core: pure TS, exports TS source.
                      src/: schema, settings (Zod), settings-help, project-file (versions, migrations), rng, csv, beatsheet, prompts,
+                       image-styles (10 built-in styles, seeds), profile (channel profiles), audio/mix (ducking, resampler),
                        pipeline (runBeats/runPrompts/runAlign/runImages/runCheck, shared by CLI and Studio)
-                     src/text/ numbers, normalise · src/script/ parse, tts
+                     src/text/ numbers, normalise · src/script/ parse, tts, check (script review)
                      src/beats/ ids, build, estimate, numbering, edit, reimport
                      src/timing/ parse, align · src/subtitles/ presets (PRESETS port), chunk, formats
                      src/images/ sha1, metadata (PNG chunks, sizes, prompts), order
-                     src/logo/ colour (Lab), raster (RgbaImage, resize to 1024), mask, palette (seeded k-means)
+                     src/logo/ colour (Lab), raster (RgbaImage, resize to 1024), mask, palette (seeded k-means), art (Uniform reveal)
                      src/layout/ fit (exact-N tiles), acts (colour regions, script cuts), refit, logo-layout
                      src/path/ plan (NN, 2-opt, jitter, pins), project-path (logo or script acts)
                      src/camera/ easing, timeline (segments, cameraAt, continuity guard, visibility), presets
@@ -59,13 +60,14 @@ packages/core/     @hindsight/core: pure TS, exports TS source.
                        timing budgets use bestOf() from test/helpers.ts
                      test/__golden__/: golden camera trajectory (JSON + SVG); update with `pnpm vitest run -u`
 packages/render/   @hindsight/render: renderFrame() on Canvas 2D / OffscreenCanvas. Exports TS source.
-                     src/: frame (renderFrame), tiles (placeholders, images, sealed), subtitles,
+                     src/: frame (renderFrame), tiles (placeholders, images, sealed), subtitles, uniform (exact-logo reveal), thumbnail,
                        director (renderDirector, hit testing), scene (per-Derived lookups), mips
 packages/cli/      hindsight-cli: bin "hindsight", bundled with esbuild (build.mjs) to dist/hindsight.js.
-                     src/commands.ts holds the 5 commands; src/io.ts refuses to overwrite inputs
+                     src/commands.ts holds the commands (render hands a recipe to the MCP bundle); src/io.ts refuses to overwrite inputs
 packages/mcp/      hindsight-mcp: MCP server for Claude, bundled by build.mjs to dist/hindsight-mcp.js (+ studio/, dist/docs/).
-                     src/: server.ts (tools, resources, make_video prompt), studio.ts (static server + headless
-                       Chrome/Edge driving the Studio), paths.ts (inputs must exist, outputs never overwrite);
+                     src/: server.ts (tools, resources, prompts), studio.ts (static server + Chrome/Edge driving the
+                       Studio, headless or shown), actions.ts (render, save, thumbnail, text files), recipe.ts (recipe.json
+                       runner, also `hindsight-mcp render`), paths.ts (inputs must exist, outputs never overwrite);
                        test/mcp.e2e.ts drives it through a real MCP client
 apps/studio/       Vite + React Studio; e2e/ holds the Playwright specs (+ __screenshots__/ golden)
                      src/: derive.ts (memoised pipeline, no DOM), store.ts (zustand project state),
@@ -75,13 +77,16 @@ apps/studio/       Vite + React Studio; e2e/ holds the Playwright specs (+ __scr
                        help.ts (in-app step help), help/ (Help page: bundled docs/*.md, Markdown renderer, #help routes),
                        automation.ts (?automation=1 API used by the MCP server); public/logo.svg (logo and favicon)
                        persist/: storage.ts (IndexedDB + OPFS), project.ts (snapshot, restore, save, open, autosave),
-                       export/: run.ts (codec, job, progress, cancel), worker.ts (renderFrame → Mediabunny),
+                       prompt-files.ts, profile-actions.ts
+                       export/: run.ts (codec, job, progress, cancel), worker.ts (renderFrame → Mediabunny), audio-mix.ts
+                         (decode, resample, duck and mix in the worker), thumbnail.ts,
                          fonts.ts (font files for the worker), slotmap.ts, inspect.ts (e2e: decode and compare)
                      URL ?sample=ring-gap-bar&beats=101&seed=11&t=reveal&debug=1 loads the ring sample;
                        ?sample=quadrants&beats=demo&timing=words&style=karaoke&aspect=9:16 the demo
 scripts/           gen-samples.ts (+ lib/: png, shapes, font, mini-script), check-licenses.ts, notices.mjs
 samples/           shapes/, demo/ (script.md, timings, SRT, truth), images/ (3 naming variants), style-blocks/
-docs/              guide.md (user guide), mcp.md, pipeline.md, formats.md, decisions.md, reveal.gif
+docs/              guide.md (user guide), writing.md (scripts, scenes, image styles), mcp.md, pipeline.md, formats.md,
+                     decisions.md, reveal.gif
                      (pnpm --filter @hindsight/studio gif), KICKOFF.md
 reference/         the two HTML references (never edited)
 .github/workflows/ ci.yml (lint → e2e → a11y → MCP e2e); ISSUE_TEMPLATE/. The Studio deploys on Vercel (vercel.json at the root and in apps/studio).

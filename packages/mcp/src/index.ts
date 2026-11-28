@@ -14,6 +14,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { readRecipe, runRecipe } from './recipe.ts';
 import { createServer, SERVER_VERSION } from './server.ts';
 import { StudioSession } from './studio.ts';
 
@@ -42,6 +43,49 @@ const studio = new StudioSession({
   headed: process.env.HINDSIGHT_HEADED === '1',
   log,
 });
+
+// `hindsight-mcp render recipe.json [--overwrite] [--strict]`: build a video without Claude.
+if (process.argv[2] === 'render') {
+  const args = process.argv.slice(3);
+  const file = args.find((a) => !a.startsWith('--'));
+  if (!file || args.includes('--help')) {
+    process.stdout.write(
+      'Usage: hindsight-mcp render recipe.json [--overwrite] [--strict] [--show]\n' +
+        'Builds a video from a recipe (see docs/formats.md#recipe-json). Paths in the recipe are relative to it.\n',
+    );
+    process.exit(file ? 0 : 2);
+  }
+  if (args.includes('--show')) studio.setHeadedOnStart(true);
+  let code: number;
+  try {
+    const { recipe, base } = readRecipe(resolve(file));
+    if (args.includes('--overwrite')) recipe.overwrite = true;
+    if (args.includes('--strict')) recipe.strict = true;
+    let lastPct = -1;
+    const report = await runRecipe(
+      studio,
+      recipe,
+      base,
+      (line) => process.stdout.write(`${line}\n`),
+      (frame, frames) => {
+        const pct = Math.floor((frame / frames) * 10) * 10;
+        if (pct !== lastPct) {
+          lastPct = pct;
+          process.stdout.write(`  ${pct}% (frame ${frame} of ${frames})\n`);
+        }
+      },
+    );
+    for (const w of report.warnings) process.stdout.write(`Warning: ${w}\n`);
+    process.stdout.write(`Done.\n${JSON.stringify(report.outputs, null, 2)}\n`);
+    code = report.warnings.length ? 1 : 0;
+  } catch (e) {
+    process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
+    code = 2;
+  } finally {
+    await studio.close();
+  }
+  process.exit(code);
+}
 const docs = [join(here, 'docs'), join(here, '..', '..', '..', 'docs')].find((d) =>
   existsSync(join(d, 'guide.md')),
 );

@@ -1,9 +1,13 @@
-/** The five pipeline commands (SPEC §9). Each returns an exit code: 0 OK, 1 warnings, 2 error. */
+/** The pipeline commands (SPEC §9), plus render (a recipe, via the MCP bundle). Each returns an exit code: 0 OK, 1 warnings, 2 error. */
+import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 import {
   type Aspect,
+  findImageStyle,
+  IMAGE_STYLES,
   type ImageInput,
   type OrderMode,
   parseSettings,
@@ -35,8 +39,9 @@ export const COMMANDS: readonly CommandInfo[] = [
   {
     name: 'prompts',
     usage:
-      'hindsight prompts beats.csv  -o prompts.jsonl [--txt prompts.txt] --style style.txt [--template tpl.txt]',
-    summary: 'Compose one image prompt per beat from a style block and the scene column.',
+      'hindsight prompts beats.csv  -o prompts.jsonl [--txt prompts.txt] [--md prompts.md] (--style style.txt | --image-style documentary) [--template tpl.txt] [--seed-salt 0]',
+    summary:
+      'Compose one image prompt per beat from a style (your own block or a built-in one) and the scene column.',
   },
   {
     name: 'align',
@@ -55,7 +60,37 @@ export const COMMANDS: readonly CommandInfo[] = [
     usage: 'hindsight check   beats.csv',
     summary: 'Report duration bands, missing scenes or images, and timing gaps.',
   },
+  {
+    name: 'render',
+    usage: 'hindsight render  recipe.json  [--overwrite] [--strict] [--show]',
+    summary:
+      'Build a whole video (MP4 with sound, thumbnail, captions, project) from a recipe. Needs the MCP build and Chrome or Edge.',
+  },
 ];
+
+/** The MCP bundle that renders recipes: HINDSIGHT_MCP, else next to this package in the repo. */
+export function mcpBundle(): string | null {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    process.env.HINDSIGHT_MCP,
+    join(here, '..', '..', 'mcp', 'dist', 'hindsight-mcp.js'),
+  ].filter(Boolean) as string[];
+  return candidates.find((c) => existsSync(c)) ?? null;
+}
+
+function render(c: Ctx): number {
+  const recipe = needPos(c.positionals, 0, 'recipe (recipe.json)');
+  const bundle = mcpBundle();
+  if (!bundle)
+    throw new CliError(
+      'The renderer (packages/mcp/dist/hindsight-mcp.js) was not found. Run `pnpm build` in the Hindsight repo, or set HINDSIGHT_MCP to its path.',
+    );
+  const args = [bundle, 'render', resolve(c.io.cwd, recipe)];
+  for (const flag of ['overwrite', 'strict', 'show'] as const)
+    if (c.values[flag]) args.push(`--${flag}`);
+  const r = spawnSync(process.execPath, args, { stdio: 'inherit', cwd: c.io.cwd });
+  return r.status ?? 2;
+}
 
 type Values = Record<string, string | boolean | undefined>;
 
@@ -165,34 +200,52 @@ function prompts(c: Ctx): number {
   const sheet = needPos(c.positionals, 0, 'beat sheet (beats.csv)');
   const out = need(c.values, 'output', '-o prompts.jsonl');
   const txt = str(c.values, 'txt');
-  const stylePath = need(c.values, 'style', '--style style.txt');
+  const md = str(c.values, 'md');
+  const stylePath = str(c.values, 'style');
+  const imageStyle = str(c.values, 'image-style');
   const tplPath = str(c.values, 'template');
-  guardOutputs(c.io, [sheet, stylePath, tplPath], [out, txt]);
+  if (!stylePath && !imageStyle)
+    throw new CliError(
+      `Give --style style.txt or --image-style <id>. Built-in styles: ${IMAGE_STYLES.map((s) => s.id).join(', ')}.`,
+    );
+  if (imageStyle && !findImageStyle(imageStyle))
+    throw new CliError(
+      `There's no image style "${imageStyle}". Built-in styles: ${IMAGE_STYLES.map((s) => s.id).join(', ')}.`,
+    );
+  guardOutputs(c.io, [sheet, stylePath, tplPath], [out, txt, md]);
   const settings = settingsFrom(c.values);
+  const saltText = str(c.values, 'seed-salt');
+  const salt = saltText === undefined ? 0 : Number(saltText);
+  if (!Number.isInteger(salt) || salt < 0 || salt > 4294967295)
+    throw new CliError(`--seed-salt must be a whole number from 0 (got "${saltText}").`);
+  settings.prompts = { ...settings.prompts, seedSalt: salt, imageStyle: imageStyle ?? 'custom' };
   const template = tplPath ? readText(c.io, tplPath, 'template') : settings.prompts.template;
   const step = runPrompts(
     readText(c.io, sheet, 'beat sheet'),
-    readText(c.io, stylePath, 'style block'),
+    stylePath ? readText(c.io, stylePath, 'style block') : '',
     template,
     settings,
   );
   writeText(c.io, out, step.jsonl);
   if (txt) writeText(c.io, txt, step.txt);
+  if (md) writeText(c.io, md, step.md);
   const n = step.jsonl.trim() ? step.jsonl.trim().split('\n').length : 0;
   const warnings = step.warnings.length
     ? [
         `${step.warnings.length} of ${n} beats have no scene yet; their spoken text was used instead.`,
       ]
     : [];
+  const files = [out, txt, md].filter(Boolean);
   return finish(
     c,
     {
       command: 'prompts',
       prompts: n,
       missingScenes: step.warnings.length,
-      files: [out, txt].filter(Boolean),
+      imageStyle: imageStyle ?? 'custom',
+      files,
     },
-    [`${n} prompts. Wrote ${[out, txt].filter(Boolean).join(' and ')}.`],
+    [`${n} prompts. Wrote ${files.join(' and ')}.`],
     warnings,
   );
 }
@@ -410,7 +463,10 @@ const OPTIONS: Record<string, ParseArgsConfig['options']> = {
   prompts: {
     output: { type: 'string', short: 'o' },
     txt: { type: 'string' },
+    md: { type: 'string' },
     style: { type: 'string' },
+    'image-style': { type: 'string' },
+    'seed-salt': { type: 'string' },
     template: { type: 'string' },
   },
   align: {
@@ -432,9 +488,14 @@ const OPTIONS: Record<string, ParseArgsConfig['options']> = {
     prompts: { type: 'string' },
   },
   check: { wpm: { type: 'string' } },
+  render: {
+    overwrite: { type: 'boolean' },
+    strict: { type: 'boolean' },
+    show: { type: 'boolean' },
+  },
 };
 
-const RUN: Record<string, (c: Ctx) => number> = { beats, prompts, align, images, check };
+const RUN: Record<string, (c: Ctx) => number> = { beats, prompts, align, images, check, render };
 
 export function runCommand(name: string, argv: string[], io: Io): number {
   const { values, positionals } = parse(argv, OPTIONS[name]);

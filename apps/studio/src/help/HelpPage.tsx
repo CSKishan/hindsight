@@ -8,6 +8,7 @@ import formatsMd from '../../../../docs/formats.md?raw';
 import guideMd from '../../../../docs/guide.md?raw';
 import mcpMd from '../../../../docs/mcp.md?raw';
 import pipelineMd from '../../../../docs/pipeline.md?raw';
+import writingMd from '../../../../docs/writing.md?raw';
 import { type LinkResolver, parseMarkdown, slug } from './markdown.tsx';
 
 const REPO = 'https://github.com/CSKishan/hindsight/blob/main/';
@@ -19,6 +20,13 @@ export const DOCS = [
     title: 'Using the Studio',
     blurb: 'Every step, control and shortcut',
     source: guideMd,
+  },
+  {
+    id: 'writing',
+    file: 'writing.md',
+    title: 'Writing scripts and scenes',
+    blurb: 'Beats, acts, scenes, image styles, Krea 2',
+    source: writingMd,
   },
   {
     id: 'mcp',

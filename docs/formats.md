@@ -12,7 +12,9 @@ Every file Hindsight reads or writes. Text files are UTF-8. Hindsight never chan
 - [Subtitles: SRT, VTT and ASS](#subtitles-srt-vtt-and-ass)
 - [Subtitle style JSON](#subtitle-style-json)
 - [The project file (.hindsight)](#the-project-file-hindsight)
-- [Video and slot map](#video-and-slot-map)
+- [Channel profile](#channel-profile)
+- [recipe.json](#recipejson)
+- [Video, thumbnail and slot map](#video-thumbnail-and-slot-map)
 
 ## script.md
 
@@ -77,11 +79,21 @@ One JSON object per line, in beat order:
   "prompt": "…",
   "aspect": "16:9",
   "act": "The garage",
-  "act_colour_hex": "#f0b429"
+  "act_colour_hex": "#f0b429",
+  "seed": 3021840721,
+  "width": 2048,
+  "height": 1152,
+  "style": "documentary"
 }
 ```
 
-The prompt comes from the template (`{style}\n\n{scene}` by default). Its placeholders are `{style}`, `{scene}`, `{text}`, `{label}`, `{act}`, `{act_colour_hex}`, `{act_colour_name}`, `{number}` and `{notes}`. A beat with no scene uses `{text}`. `prompts.txt` has the same prompts, one per line.
+- `seed`: a 32-bit seed fixed per beat (from its id and the project's seed salt), so generating again gives the same image. **New seeds** changes the salt, and so every seed.
+- `width`, `height`: the suggested image size (settings `prompts.width` and `prompts.height`; 2048×1152 suits Krea 2 Turbo).
+- `style`: the built-in image style in use, or `custom`.
+
+With your own style block the prompt comes from the template (`{style}\n\n{scene}` by default); a built-in style uses `{medium} {scene}` then `{look}` and a framing sentence, unless you changed the template. The placeholders are `{style}`, `{medium}` (the style's first sentence), `{look}` (the rest), `{scene}`, `{text}`, `{label}`, `{act}`, `{act_colour_hex}`, `{act_colour_name}`, `{number}` and `{notes}`. A beat with no scene uses `{text}`.
+
+`prompts.txt` has the same prompts, one per line. `prompts.md` is a readable brief: per act, each beat's number, label, file name, seed, spoken line, scene and full prompt.
 
 ## Timing files
 
@@ -149,6 +161,7 @@ logo/logo.png             the logo as uploaded (SVG, PNG or WebP)
 images/img_1a2b3c.png     every image, by id, including replaced images kept in history
 timing/timings.json       the timing file as loaded
 audio/voiceover.mp3       the voiceover, if loaded
+audio/music.mp3           the music bed, if loaded
 fonts/MyFont.ttf          uploaded fonts
 ```
 
@@ -166,7 +179,62 @@ Paths in `file` fields point into the zip. Layout, path, timeline and cues are n
 
 **Autosave:** the same project lives in your browser. `project.json` is kept in IndexedDB, and the files in the Origin Private File System (or IndexedDB where that isn't available). It saves one second after each change. **New** clears it, after asking.
 
-## Video and slot map
+## Channel profile
 
-- **Video:** H.264 in MP4 (or VP9 in WebM where the browser has no H.264 encoder), with no audio. It has a key frame every 2 seconds. Frame _i_ of a range starting at _s_ shows the moment _s + i/fps_.
+A JSON file that carries a channel's look from project to project (header → **Save profile** and **Apply profile**, or `save_profile` and `apply_profile` from Claude):
+
+```json
+{
+  "format": "hindsight-profile",
+  "version": 1,
+  "name": "Rise and Fall",
+  "description": "Company stories, documentary look",
+  "settings": {
+    "camera": { "fill": 0.78 },
+    "reveal": { "shape": "uniform", "washStrength": 0.95 },
+    "prompts": { "imageStyle": "documentary" },
+    "audio": { "musicGain": -18, "duck": 12 },
+    "subtitles": { "style16x9": "clean-pill" },
+    "export": { "resolution": "1080p", "fps": 30 }
+  },
+  "styleBlock": "Only when prompts.imageStyle is custom…",
+  "subtitleStyles": []
+}
+```
+
+`settings` holds any setting groups, partly or fully; applying a profile changes only the keys it has. Per-video settings are never saved in or applied from a profile: `reveal.wordmarkText`, `reveal.anchorBeat`, `export.range` and `palette.colourCount`. `subtitleStyles` carries the custom subtitle styles the settings use. Invalid values are refused with the setting that's wrong.
+
+## recipe.json
+
+Everything needed to build one video, for `build_video` (Claude) or `hindsight render recipe.json` (no Claude). Relative paths resolve against the recipe's folder.
+
+```json
+{
+  "name": "Google: the rise",
+  "profile": "../channel/profile.json",
+  "script": "script.md",
+  "logo": "logo.svg",
+  "images": "renders/",
+  "voiceover": "voice.mp3",
+  "timing": "voice.json",
+  "music": "../channel/music/bed-01.mp3",
+  "image_style": "documentary",
+  "camera": "calm",
+  "subtitles": { "16:9": "clean-pill" },
+  "settings": { "reveal": { "wordmarkText": "Google", "shape": "free" } },
+  "files": { "dir": "out", "include": ["subtitles.vtt", "prompts.md"] },
+  "thumbnail": { "path": "out/thumbnail.png", "layout": "left", "title": "How Google won the web" },
+  "video": { "path": "out/google.mp4", "resolution": "1080p", "fps": 30 },
+  "project": "out/google.hindsight",
+  "strict": true,
+  "overwrite": false
+}
+```
+
+Only `script` and `logo` are required. The steps run in this order: new project, profile, script, logo, image style, images, voiceover, timing, music, camera, subtitles, settings; then the checks, the text files, the thumbnail, the video and the project. With `strict`, it stops before writing anything if beats have no image, the voice matches under 90% of the script, or the logo reads poorly; otherwise those are reported as warnings (exit code 1 on the command line). `images` can be one path or a list; `image_order` picks the ordering mode (default `auto`). `video` also takes `aspect`, `bitrate_mbps`, `start`, `end` and `burn_subtitles`.
+
+## Video, thumbnail and slot map
+
+- **Video:** H.264 in MP4 (or VP9 in WebM where the browser has no H.264 encoder). It has a key frame every 2 seconds. Frame _i_ of a range starting at _s_ shows the moment _s + i/fps_. The sound is the voiceover and the music bed, mixed with the `audio` settings, as AAC (Opus where AAC isn't available) at 48 kHz stereo, 192 kbps; with neither loaded, or both switched off, the video is silent.
+- **Thumbnail:** a PNG (1280×720 by default) of the finished reveal, with the logo on the left, right or centre and an optional title in the wordmark font.
 - **Slot map:** a PNG of the director's view, 4096 px on the long side, with every tile's beat number, the acts and the whole path.

@@ -62,7 +62,7 @@ test('Help: open from the header, search, follow links, and return to the Studio
 });
 
 test('every guide renders without raw Markdown showing', async ({ page }) => {
-  for (const doc of ['guide', 'mcp', 'pipeline', 'formats']) {
+  for (const doc of ['guide', 'writing', 'mcp', 'pipeline', 'formats']) {
     await page.goto(`./#help/${doc}`);
     const article = page.locator('.help-article');
     await expect(article.locator('h1')).toHaveCount(1);

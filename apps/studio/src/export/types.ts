@@ -1,5 +1,8 @@
 /** Messages between the Studio and the export worker (SPEC §14 item 1). */
 import type { Derived, RenderProject } from '@hindsight/render';
+import type { ExportAudio } from './audio-mix.ts';
+
+export type { ExportAudio };
 
 export type ExportCodec = 'avc' | 'vp9';
 
@@ -34,6 +37,8 @@ export interface ExportJob {
   start: number;
   end: number;
   subtitles: boolean;
+  /** The soundtrack (voiceover and music bed), if any. */
+  audio?: ExportAudio;
   /** Stream straight into this file (File System Access); otherwise build in memory. */
   handle?: FileSystemFileHandle;
 }
@@ -48,6 +53,8 @@ export type FromWorker =
       bytes: number;
       mime: string;
       extension: string;
+      /** Whether the file has a soundtrack. */
+      audio: boolean;
       /** In-memory exports only. */
       buffer?: ArrayBuffer;
     }

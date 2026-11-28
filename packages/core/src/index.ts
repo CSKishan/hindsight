@@ -15,6 +15,8 @@ export * from './text/normalise.ts';
 export * from './script/parse.ts';
 export * from './script/tts.ts';
 export * from './script/placeholder.ts';
+export * from './script/check.ts';
+export * from './profile.ts';
 
 export * from './beats/ids.ts';
 export * from './beats/build.ts';
@@ -26,6 +28,8 @@ export * from './beats/reimport.ts';
 export * from './csv.ts';
 export * from './beatsheet.ts';
 export * from './prompts.ts';
+export * from './image-styles.ts';
+export * from './audio/mix.ts';
 
 export * from './timing/parse.ts';
 export * from './timing/align.ts';
@@ -46,6 +50,7 @@ export * from './logo/colour.ts';
 export * from './logo/raster.ts';
 export * from './logo/mask.ts';
 export * from './logo/palette.ts';
+export * from './logo/art.ts';
 export * from './layout/fit.ts';
 export * from './layout/acts.ts';
 export * from './layout/refit.ts';

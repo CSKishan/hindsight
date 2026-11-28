@@ -3,7 +3,8 @@
  * clear message), prepares the job (derived data, image mips, fonts), runs the worker, reports
  * progress and time left, streams to disk when the browser allows it, and cleans up on cancel.
  */
-import { canEncodeVideo, Quality } from 'mediabunny';
+import { canEncodeAudio, canEncodeVideo, Quality } from 'mediabunny';
+import { MIX_CHANNELS, MIX_RATE } from './audio-mix.ts';
 import { create } from 'zustand';
 import { imageAssets, imageFile } from '../assets.ts';
 import { download } from '../files.ts';
@@ -12,6 +13,7 @@ import { useStudio } from '../store.ts';
 import { activeStyle, userFontData } from '../styles.ts';
 import { bundledFontFaces } from './fonts.ts';
 import {
+  type ExportAudio,
   type ExportCodec,
   type ExportImage,
   type ExportJob,
@@ -52,7 +54,15 @@ export function exportRange(): { start: number; end: number } | null {
 export type ExportStatus =
   | { state: 'idle' }
   | { state: 'running'; frame: number; frames: number; startedAt: number; codec: ExportCodec }
-  | { state: 'done'; bytes: number; fileName: string; seconds: number; frames: number }
+  | {
+      state: 'done';
+      bytes: number;
+      fileName: string;
+      seconds: number;
+      frames: number;
+      /** Whether the video has a soundtrack. */
+      audio: boolean;
+    }
   | { state: 'error'; message: string };
 
 export const useExport = create<{ status: ExportStatus; lastBlob: Blob | null }>(() => ({
@@ -106,6 +116,36 @@ async function copyImages(): Promise<ExportImage[]> {
 export interface StartOptions {
   /** Stream into a file the user picks (File System Access). */
   toDisk: boolean;
+}
+
+/** AAC in MP4 where the browser can encode it, else Opus (MP4 and WebM both carry it). */
+export async function chooseAudioCodec(video: ExportCodec): Promise<'aac' | 'opus' | null> {
+  if (typeof AudioEncoder === 'undefined') return null;
+  const opts = { numberOfChannels: MIX_CHANNELS, sampleRate: MIX_RATE };
+  if (video === 'avc' && (await canEncodeAudio('aac', opts))) return 'aac';
+  if (await canEncodeAudio('opus', opts)) return 'opus';
+  return null;
+}
+
+/** What goes into the soundtrack, or null for a silent video. */
+async function exportAudio(codec: ExportCodec, videoDuration: number) {
+  const s = useStudio.getState();
+  const a = s.settings.audio;
+  const voice = a.includeVoice && s.audio ? s.audio.url : null;
+  const music = a.includeMusic && s.music ? s.music.url : null;
+  if (!voice && !music) return null;
+  const audioCodec = await chooseAudioCodec(codec);
+  if (!audioCodec) return null;
+  const blob = (url: string) => fetch(url).then((r) => r.blob());
+  const out: ExportAudio = {
+    words: s.timing?.words.map((w) => ({ start: w.start, end: w.end })) ?? [],
+    settings: a,
+    videoDuration,
+    codec: audioCodec,
+  };
+  if (voice) out.voice = await blob(voice);
+  if (music) out.music = await blob(music);
+  return out;
 }
 
 export async function startExport(opts: StartOptions): Promise<void> {
@@ -166,6 +206,8 @@ export async function startExport(opts: StartOptions): Promise<void> {
     subtitles: s.burnSubtitles,
   };
   if (handle) job.handle = handle;
+  const audio = await exportAudio(codec, d.timeline.duration);
+  if (audio) job.audio = audio;
 
   const frames = frameCount(range.start, range.end, s.fps);
   const startedAt = performance.now();
@@ -200,6 +242,7 @@ export async function startExport(opts: StartOptions): Promise<void> {
           fileName: handle?.name ?? fileName,
           seconds: (performance.now() - startedAt) / 1000,
           frames: m.frames,
+          audio: m.audio,
         },
       });
     } else if (m.type === 'cancelled') {

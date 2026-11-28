@@ -1,7 +1,9 @@
 /** Project name, Save, Open, New, and the autosave status (SPEC §15). */
-import { ProjectFileError } from '@hindsight/core';
+import { ProfileError, ProjectFileError } from '@hindsight/core';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { download } from '../files.ts';
 import { newProject, openProjectFile, saveProjectFile, useSaveStatus } from '../persist/project.ts';
+import { applyProfileText, currentProfileJson } from '../profile-actions.ts';
 import { useStudio } from '../store.ts';
 import { useConfirm } from './Confirm.tsx';
 
@@ -107,6 +109,35 @@ export function ProjectBar({ onMessages }: { onMessages: (m: string[]) => void }
       >
         New
       </button>
+      <button
+        type="button"
+        className="btn"
+        title="Save this project’s look (camera, subtitles, reveal, image style, sound, export) as a channel profile"
+        onClick={() =>
+          download('channel.hindsight-profile.json', currentProfileJson(), 'application/json')
+        }
+      >
+        Save profile
+      </button>
+      <label className="btn" title="Apply a channel profile to this project">
+        Apply profile
+        <input
+          type="file"
+          accept=".json,application/json"
+          className="visually-hidden"
+          data-testid="apply-profile"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (!f) return;
+            try {
+              onMessages([applyProfileText(await f.text())]);
+            } catch (err) {
+              onMessages([err instanceof ProfileError ? err.message : `Couldn't read ${f.name}.`]);
+            }
+          }}
+        />
+      </label>
       <span className="save-status small" data-testid="save-status" aria-live="polite">
         {busy ?? status.error ?? saved}
       </span>

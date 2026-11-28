@@ -5,6 +5,7 @@
  */
 import { type ImageAsset, renderFrame, visibleTiles } from '@hindsight/render';
 import {
+  AudioSampleSource,
   BufferTarget,
   CanvasSource,
   Mp4OutputFormat,
@@ -14,6 +15,7 @@ import {
   type StreamTargetChunk,
   WebMOutputFormat,
 } from 'mediabunny';
+import { Mixer, MIX_RATE } from './audio-mix.ts';
 import { type ExportJob, frameCount, type FromWorker, type ToWorker } from './types.ts';
 
 const post = (m: FromWorker, transfer: Transferable[] = []) =>
@@ -108,10 +110,42 @@ async function run(job: ExportJob) {
     keyFrameInterval: 2,
   });
   output.addVideoTrack(source, { frameRate: job.fps });
-  await output.start();
 
   const frames = frameCount(job.start, job.end, job.fps);
+  const seconds = frames / job.fps;
+  const mixer = job.audio ? await Mixer.create(job.audio, job.start) : null;
+  let audioSource: AudioSampleSource | null = null;
+  if (mixer && job.audio) {
+    audioSource = new AudioSampleSource({
+      codec: job.audio.codec,
+      bitrate: new Quality(192_000),
+    });
+    output.addAudioTrack(audioSource);
+  }
+  await output.start();
+
+  /** Audio is written in 0.5 s blocks, kept a little ahead of the frames so the muxer interleaves. */
+  const BLOCK = MIX_RATE / 2;
+  const totalAudio = Math.round(seconds * MIX_RATE);
+  let audioFrames = 0;
+  const audioUpTo = async (t: number) => {
+    if (!mixer || !audioSource) return;
+    const until = Math.min(totalAudio, Math.round(t * MIX_RATE));
+    while (audioFrames < until) {
+      const n = Math.min(BLOCK, totalAudio - audioFrames);
+      const rel = audioFrames / MIX_RATE;
+      const sample = await mixer.block(n, job.start + rel, rel);
+      try {
+        await audioSource.add(sample);
+      } finally {
+        sample.close();
+      }
+      audioFrames += n;
+    }
+  };
+
   const cleanup = async () => {
+    mixer?.dispose();
     for (const b of full.values()) b.close();
     for (const img of job.images) for (const l of img.levels) l.bitmap.close();
   };
@@ -127,8 +161,10 @@ async function run(job: ExportJob) {
         subtitles: job.subtitles,
       });
       await source.add(i / job.fps, 1 / job.fps);
+      await audioUpTo((i + 1) / job.fps + 0.5);
       if (i % 5 === 0 || i === frames - 1) post({ type: 'progress', frame: i + 1, frames });
     }
+    if (!cancelled) await audioUpTo(seconds);
     if (cancelled) {
       await output.cancel();
       if (writable) await writable.abort().catch(() => undefined);
@@ -150,6 +186,7 @@ async function run(job: ExportJob) {
           bytes: buffer.byteLength,
           mime: format.mimeType,
           extension: format.fileExtension,
+          audio: !!audioSource,
           buffer,
         },
         [buffer],
@@ -162,6 +199,7 @@ async function run(job: ExportJob) {
         bytes: file.size,
         mime: format.mimeType,
         extension: format.fileExtension,
+        audio: !!audioSource,
       });
     }
   } catch (err) {

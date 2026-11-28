@@ -11,11 +11,10 @@ import {
   durationBand,
   beatSeconds,
   findStyle,
+  IMAGE_STYLES,
   PRESETS,
   type SubtitleStyle,
   toAss,
-  toPromptsJsonl,
-  toPromptsTxt,
   toSrt,
   toVtt,
   VERSION,
@@ -43,7 +42,10 @@ import { jumpTo } from './player.ts';
 import { newProject, openProjectFile, saveProjectFile } from './persist/project.ts';
 import { mergeSettings, type SettingsPatch, useStudio } from './store.ts';
 import { activeStyle, addUserFont, editStyle, importStyles, selectStyle } from './styles.ts';
-import { loadAudio, loadTimingFile } from './timing-actions.ts';
+import { thumbnailPng } from './export/thumbnail.ts';
+import { applyProfileText, currentProfileJson } from './profile-actions.ts';
+import { currentStyle, promptFiles } from './prompt-files.ts';
+import { clearMusic, loadAudio, loadMusic, loadTimingFile } from './timing-actions.ts';
 
 export const AUTOMATION_INPUT_ID = 'automation-files';
 
@@ -134,6 +136,19 @@ function summary() {
     voiceover: s.audio
       ? { file: s.audio.fileName, seconds: Math.round(s.audio.duration * 10) / 10 }
       : null,
+    music: s.music
+      ? { file: s.music.fileName, seconds: Math.round(s.music.duration * 10) / 10 }
+      : null,
+    sound: {
+      ...s.settings.audio,
+      exported: [
+        s.audio && s.settings.audio.includeVoice ? 'voiceover' : null,
+        s.music && s.settings.audio.includeMusic ? 'music' : null,
+      ].filter(Boolean),
+    },
+    imageStyle: currentStyle().style?.id ?? 'custom',
+    revealShape: s.settings.reveal.shape,
+    wordmark: s.settings.reveal.wordmarkText,
     layout: layout
       ? {
           tiles: layout.tiles.length,
@@ -196,7 +211,14 @@ async function exportVideo(opts: {
   for (;;) {
     const s = useExport.getState().status;
     if (s.state === 'done')
-      return { fileName: s.fileName, bytes: s.bytes, frames: s.frames, seconds: s.seconds, range };
+      return {
+        fileName: s.fileName,
+        bytes: s.bytes,
+        frames: s.frames,
+        seconds: s.seconds,
+        sound: s.audio,
+        range,
+      };
     if (s.state === 'error') throw new Error(s.message);
     if (s.state === 'idle') throw new Error('The export was cancelled.');
     await new Promise((r) => setTimeout(r, 100));
@@ -219,7 +241,7 @@ export const api = {
   },
   setName: (name: string) => useStudio.setState({ projectName: name }),
 
-  /** Files from the hidden input: 'script' | 'logo' | 'images' | 'timing' | 'audio' | 'project' | 'style' | 'font' | 'styleBlock'. */
+  /** Files from the hidden input: 'script' | 'logo' | 'images' | 'timing' | 'audio' | 'music' | 'profile' | 'project' | 'style' | 'font' | 'styleBlock'. */
   useFiles: async (kind: string, opts: Record<string, unknown> = {}) => {
     const files = inputFiles();
     if (!files.length) throw new Error('No files were provided.');
@@ -255,6 +277,12 @@ export const api = {
         break;
       case 'audio':
         result = { error: await loadAudio(first) };
+        break;
+      case 'music':
+        result = { error: await loadMusic(first) };
+        break;
+      case 'profile':
+        result = { message: applyProfileText(await first.text()) };
         break;
       case 'project':
         result = { problems: await openProjectFile(first) };
@@ -364,6 +392,58 @@ export const api = {
     return summary();
   },
   setTemplate: (template: string) => st().setSettings({ prompts: { template } }),
+  imageStyles: () => [
+    {
+      id: 'custom',
+      name: 'Your own style block',
+      summary: st().styleBlock ? st().styleBlock.slice(0, 80) : '(empty)',
+    },
+    ...IMAGE_STYLES.map((s) => ({ id: s.id, name: s.name, summary: s.summary, block: s.block })),
+  ],
+  setImageStyle: async (id: string) => {
+    if (id !== 'custom' && !IMAGE_STYLES.some((s) => s.id === id))
+      throw new Error(
+        `No image style "${id}". Styles: custom, ${IMAGE_STYLES.map((s) => s.id).join(', ')}.`,
+      );
+    st().setSettings({ prompts: { imageStyle: id } });
+    await settle();
+    return summary();
+  },
+  newSeeds: async () => {
+    const salt = (st().settings.prompts.seedSalt + 1) % 4294967296;
+    st().setSettings({ prompts: { seedSalt: salt } });
+    await settle();
+    return { seedSalt: salt };
+  },
+
+  profile: (name?: string, description?: string) => currentProfileJson(name, description),
+  applyProfile: async (json: string) => {
+    const message = applyProfileText(json);
+    await settle();
+    return { message, summary: summary() };
+  },
+  clearMusic: async () => {
+    clearMusic();
+    await settle();
+    return summary();
+  },
+
+  /** The thumbnail as base64 PNG. */
+  thumbnail: async (o: {
+    layout?: 'left' | 'right' | 'center';
+    title?: string;
+    width?: number;
+    height?: number;
+  }) => {
+    await settle();
+    const r: Parameters<typeof thumbnailPng>[0] = { layout: o.layout ?? 'left' };
+    if (o.title) r.title = o.title;
+    if (o.width) r.width = o.width;
+    if (o.height) r.height = o.height;
+    const png = await thumbnailPng(r);
+    if (!png) throw new Error(live.result?.error ?? 'Add beats and a logo first.');
+    return b64(png);
+  },
 
   setLogoSample: async (id: string) => {
     const ok = await loadSampleShape(id);
@@ -476,11 +556,13 @@ export const api = {
       const b = (d?.beats ?? s.beats).find((x) => x.id === beatId);
       return (d?.acts ?? s.acts).find((a) => a.id === b?.actId)?.colourHex ?? '#f0b429';
     };
+    const pf = s.beats.length ? promptFiles(r?.prompts ?? []) : null;
     return {
       'beats.csv': s.beats.length ? beatSheetCsv() : null,
       'tts.txt': s.beats.length ? ttsText() : null,
-      'prompts.jsonl': s.beats.length ? toPromptsJsonl(r?.prompts ?? [], s.beats, s.acts) : null,
-      'prompts.txt': s.beats.length ? toPromptsTxt(r?.prompts ?? []) : null,
+      'prompts.jsonl': pf?.jsonl ?? null,
+      'prompts.md': pf?.md ?? null,
+      'prompts.txt': pf?.txt ?? null,
       'subtitles.srt': cues.length ? toSrt(cues) : null,
       'subtitles.vtt': cues.length ? toVtt(cues, { boldEmphasis: true }) : null,
       'subtitles.ass': cues.length ? toAss(cues, activeStyle(aspect), { aspect, actColour }) : null,

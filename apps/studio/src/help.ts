@@ -13,9 +13,9 @@ export const STEP_HELP: Record<StepId, { anchor: string; points: string[] }> = {
   prompts: {
     anchor: 'step-2-prompts',
     points: [
-      'Write one style block that fixes the look of every image.',
-      'Pick a beat, describe its scene and check the composed prompt. A beat without a scene uses its spoken text.',
-      'Export prompts.jsonl for batch generation; each line has a filename_prefix such as beat_037.',
+      'Pick one of the 10 image styles, or write your own style block. Switching the style redraws every image from the same scenes.',
+      'Pick a beat, describe its scene (what the image shows, never how it’s drawn) and check the composed prompt. A beat without a scene uses its spoken text.',
+      'Export prompts.jsonl for batch generation (file name, seed and size per beat) and prompts.md to review.',
     ],
   },
   logo: {
@@ -44,8 +44,9 @@ export const STEP_HELP: Record<StepId, { anchor: string; points: string[] }> = {
   voiceover: {
     anchor: 'step-6-voiceover-and-timing',
     points: [
-      'Load the voiceover for preview, and its timestamps (word or character JSON, or SRT/VTT).',
+      'Load the voiceover and its timestamps (word or character JSON, or SRT/VTT).',
       'Aim for a match rate above 90%. Click an unmatched passage to jump to it.',
+      'Add a music bed and set the mix: it dips under the voice and fades in and out, in the preview and the video.',
     ],
   },
   subtitles: {
@@ -59,6 +60,7 @@ export const STEP_HELP: Record<StepId, { anchor: string; points: string[] }> = {
     anchor: 'step-8-camera-and-reveal',
     points: [
       'Pick a camera feel (Calm, Default or Lively), or fine-tune the moves.',
+      'Logo shape: Free for curved logos; Uniform cuts the tiles to the exact logo at the reveal, for straight-edged ones.',
       'Choose how unreached tiles look, the wash, the wordmark under the logo, and the optional mid-video peek.',
     ],
   },
@@ -66,7 +68,8 @@ export const STEP_HELP: Record<StepId, { anchor: string; points: string[] }> = {
     anchor: 'step-9-export',
     points: [
       'Choose the aspect, resolution, frame rate, bitrate and range, and whether to burn in subtitles.',
-      'In Chrome or Edge the video can stream straight to a file. Add the voiceover in your editor: the timing already matches.',
+      'In Chrome or Edge the video can stream straight to a file. The voiceover and music are mixed in.',
+      'Save a thumbnail (the reveal, with a title) and the VTT for YouTube captions.',
     ],
   },
 };

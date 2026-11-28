@@ -2,6 +2,7 @@ import type {
   Act,
   Beat,
   LayoutResult,
+  LogoArt,
   PaletteEntry,
   PathResult,
   Pin,
@@ -22,6 +23,10 @@ export interface RenderTarget {
   subtitles: boolean;
   /** Device pixels per CSS pixel (preview only; export uses 1). Screen-space thresholds use CSS pixels. */
   pixelRatio?: number;
+  /** Overrides the camera's position or width (board units), e.g. to frame a thumbnail. */
+  camera?: { x?: number; y?: number; w?: number };
+  /** Draw the wordmark (default true). */
+  wordmark?: boolean;
 }
 
 /** The parts of the project the renderer reads. */
@@ -42,6 +47,8 @@ export interface Derived {
   acts: Act[];
   timeline: Timeline;
   cues: SubtitleCue[];
+  /** The logo in its palette colours, in board units (the Uniform reveal cuts and tints to it). */
+  logo?: LogoArt;
 }
 
 export interface MipLevel {

@@ -32,7 +32,7 @@ await build({
 });
 
 mkdirSync('dist/docs', { recursive: true });
-for (const doc of ['guide.md', 'pipeline.md', 'formats.md', 'mcp.md'])
+for (const doc of ['guide.md', 'pipeline.md', 'formats.md', 'mcp.md', 'writing.md'])
   if (existsSync(`${root}docs/${doc}`)) cpSync(`${root}docs/${doc}`, `dist/docs/${doc}`);
 
 if (!existsSync(`${studioDist}/index.html`))

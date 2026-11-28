@@ -6,6 +6,16 @@ All notable changes to Hindsight. The format follows [Keep a Changelog](https://
 
 ### Added
 
+- **Sound in the video:** the voiceover and an optional **music bed** are mixed into the export (AAC, 48 kHz stereo). The music loops, dips under the voice using the timing file, and fades in and out. Levels are set under Mix in step 6, and the preview plays the same mix.
+- **10 built-in image styles** (documentary, archival, mid-century, editorial vector, clay diorama, oil painting, ligne claire, noir, risograph, paper cut-out), written for Krea 2 Turbo: medium, then scene, then look. Switching the style redraws every prompt from the same scenes.
+- **prompts.jsonl** now carries a fixed `seed` per beat, the suggested `width` and `height` (2048×1152) and the `style`; **New seeds** changes them all. There's also a readable **prompts.md** brief.
+- **Uniform reveal:** straight rows of tiles, cut to the logo's exact outline and tinted with its exact colours as the camera pulls back, for straight-edged logos. **Free** (the original) stays the default.
+- **Thumbnail export:** the finished reveal at 1280×720 with a title beside or below the logo.
+- **Channel profiles:** save a project's look and apply it to any other project (header, or `save_profile` and `apply_profile`).
+- **Writing guide** (`docs/writing.md`): the script format, a structure for company stories, scene rules and the image styles.
+- **MCP:** `check_script`, `list_image_styles`, `set_image_style`, `load_music`, `save_profile`, `apply_profile`, `export_thumbnail`, `show_studio` (the Studio in a window you can watch and edit) and `build_video` (a whole video from a recipe); the `write_script` and `make_episode` prompts; the writing guide as a resource.
+- **One-command builds:** `hindsight render recipe.json` (or `hindsight-mcp render`) makes the video, thumbnail, captions and project from a recipe, without Claude.
+- **CLI:** `hindsight prompts --image-style <id> --md prompts.md --seed-salt N`.
 - **MCP server** (`packages/mcp`, `hindsight-mcp`): make videos from Claude Desktop, Claude Code or any MCP client. It has 22 tools (script to rendered MP4, frame previews as images, save and open), a `make_video` prompt, and the guides as resources. It renders with the real Studio in a headless Chrome or Edge, entirely on your computer.
 - **User guide** (`docs/guide.md`) and **MCP guide** (`docs/mcp.md`).
 - **Help section in the Studio:** the guides, with search and a table of contents, under Help in the sidebar and header. Sections can be linked (`#help/guide/step-5-images`).

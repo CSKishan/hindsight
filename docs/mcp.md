@@ -61,50 +61,66 @@ Ask Claude in plain words, for example:
 
 > The images are in `renders/`, the voiceover is `vo.mp3` with timestamps in `vo.json`. Finish the video: Lively camera, Karaoke subtitles, wordmark "Gull Point". Show me the reveal before rendering.
 
-In Claude Desktop you can also start from the **make_video** prompt (the + menu → hindsight → make_video). It asks for the paths and walks through the steps.
+In Claude Desktop you can also start from a prompt (the + menu → hindsight):
+
+- **write_script**: researches a topic and writes `script.md` in Hindsight's format, checks it with `check_script` until it's clean, then writes a scene for every beat and exports the prompts.
+- **make_episode**: from a folder with the script, logo, images, voiceover, timestamps and music to the finished MP4 with sound, thumbnail and captions.
+- **make_video**: the original walk-through from a script and a logo.
 
 A typical session:
 
-1. `new_project`, then `load_script`. Claude checks `list_beats` and splits or merges beats that are too long or too short (`edit_beats`).
-2. `set_logo`. Claude checks legibility and act sizes, and tells you if the logo is too thin for the number of beats.
-3. **Without images:**
-   1. Claude writes scenes (`edit_beats`) and a style block (`set_style_block`).
-   2. It exports `prompts.jsonl` with `export_files`.
-   3. You generate the images; [the pipeline guide](pipeline.md#4-generate-the-images) has a ComfyUI script.
-   4. Then `add_images`. Images whose names or embedded prompts identify their beat place themselves.
-4. `load_timing` and `load_voiceover`. Claude reports the match rate.
-5. `set_camera_preset`, `set_subtitle_style` and `update_settings` (wordmark, visibility, wash…).
-6. `preview_frame` shows Claude (and you) any moment, including `"reveal"`.
-7. `render_video`: first a short test range, then the whole video. Then `save_project`, so you can open the result in the Studio and fine-tune it.
+1. `apply_profile` (your channel's look), `new_project`, then **write the script**: Claude follows `hindsight://docs/writing`, runs `check_script` until it's clean, and `load_script`s it.
+2. `set_image_style` (one of 10 built-in styles, or your own with `set_style_block`), then a scene for every beat with `edit_beats`.
+3. `export_files`: `prompts.jsonl` for ComfyUI (prompt, file name, seed and size per beat), `prompts.md` to review, `tts.txt` for the voice.
+4. You generate the voice and the images; [the pipeline guide](pipeline.md#4-generate-the-images) has a ComfyUI script.
+5. `set_logo`, `add_images` (images named `beat_037…` place themselves), `load_voiceover`, `load_timing` (Claude reports the match rate), `load_music`.
+6. `update_settings`: the wordmark, and `reveal.shape` **uniform** for a straight-edged logo. `show_studio` opens the Studio in a window so you can watch and adjust.
+7. `preview_frame` at a few moments and `"reveal"`, then `render_video` (a short test range first). The MP4 includes the voice and the music.
+8. `export_thumbnail`, `export_files` (`subtitles.vtt` for YouTube) and `save_project`.
+
+Once a channel's look is settled, a **recipe** does steps 5–8 in one call (`build_video`), or without Claude: `node packages/mcp/dist/hindsight-mcp.js render recipe.json` (or `hindsight render recipe.json`). The format is in [formats.md](formats.md#recipejson).
+
+## Watching it in the Studio
+
+`show_studio` opens the Studio in its own browser window with the current project. Every change Claude makes appears there, and anything you change there (a tile swap, a subtitle tweak) is part of the project Claude sees in `get_status`. `show_studio` with `visible: false` hides it again; the project is kept. Closing the window loses its unsaved project, so `save_project` first.
 
 ## Tools
 
-| Tool                 | What it does                                                                                                                             |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_status`         | What's loaded, what's missing, legibility, video length, styles, export settings, problems                                               |
-| `new_project`        | Start over (optionally with a name)                                                                                                      |
-| `open_project`       | Open a `.hindsight` file saved by the Studio or `save_project`                                                                           |
-| `save_project`       | Save everything as one `.hindsight` file                                                                                                 |
-| `load_script`        | `script.md` from a path or as text, or a `beats.csv`. A changed script is diffed; ids, images and scenes stay attached                   |
-| `use_sample_beats`   | The demo script, or N placeholder beats in K acts                                                                                        |
-| `list_beats`         | Each beat's number, act, text, duration and band, scene, prompt and image                                                                |
-| `edit_beats`         | Set scenes and prompt overrides; split or merge beats                                                                                    |
-| `set_style_block`    | The paragraph that fixes every image's look, and the prompt template                                                                     |
-| `set_logo`           | An SVG, PNG or WebP logo, or a sample shape                                                                                              |
-| `add_images`         | Image files or folders, placed by beat number, embedded prompt, counter or time                                                          |
-| `move_image`         | Put an image on a beat (swapping), send it to the tray, or shift images left or right from a beat                                        |
-| `load_timing`        | Word or character timestamps JSON, or SRT/VTT; reports the match rate                                                                    |
-| `load_voiceover`     | The voiceover audio (kept with the project; videos are exported without audio)                                                           |
-| `set_camera_preset`  | Calm, default or lively                                                                                                                  |
-| `update_settings`    | Any setting by group (`reveal`, `visibility`, `camera`, `acts`, `timing`, `export`, …), a timing mode, or a new path seed                |
-| `set_subtitle_style` | Pick a preset or custom style per aspect, change its properties, import a style JSON, or list styles                                     |
-| `add_font`           | A TTF, OTF or WOFF2 font for subtitles                                                                                                   |
-| `preview_frame`      | One frame as an image, at a time in seconds, `"reveal"` or `"end"`; optionally saved as PNG                                              |
-| `export_slot_map`    | The director's view at 4096 px with beat numbers                                                                                         |
-| `export_files`       | `beats.csv`, `tts.txt`, `prompts.jsonl`, `prompts.txt`, `subtitles.srt`/`.vtt`/`.ass`, `mapping.csv`                                     |
-| `render_video`       | The MP4 (or WebM where the browser has no H.264 encoder): aspect, resolution, fps, bitrate, range, burned-in subtitles. Reports progress |
+| Tool                 | What it does                                                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `get_status`         | What's loaded, what's missing, legibility, video length, styles, sound, export settings, problems                                  |
+| `new_project`        | Start over (optionally with a name)                                                                                                |
+| `open_project`       | Open a `.hindsight` file saved by the Studio or `save_project`                                                                     |
+| `save_project`       | Save everything as one `.hindsight` file                                                                                           |
+| `show_studio`        | Show the Studio in a window you can watch and use (or hide it), keeping the project                                                |
+| `save_profile`       | Save the project's look as a channel profile (`.json`)                                                                             |
+| `apply_profile`      | Apply a channel profile; per-video settings stay                                                                                   |
+| `check_script`       | Review a script (text or file) without loading it: beats, length, acts, beats that flash by or hold too long, suggestions          |
+| `load_script`        | `script.md` from a path or as text, or a `beats.csv`. A changed script is diffed; ids, images and scenes stay attached             |
+| `use_sample_beats`   | The demo script, or N placeholder beats in K acts                                                                                  |
+| `list_beats`         | Each beat's number, act, text, duration and band, scene, prompt and image                                                          |
+| `edit_beats`         | Set scenes and prompt overrides; split or merge beats                                                                              |
+| `list_image_styles`  | The 10 built-in image styles with their text                                                                                       |
+| `set_image_style`    | Switch every prompt to a built-in style or back to your own; `new_seeds` for a fresh batch                                         |
+| `set_style_block`    | Your own style paragraph, and the prompt template                                                                                  |
+| `set_logo`           | An SVG, PNG or WebP logo, or a sample shape                                                                                        |
+| `add_images`         | Image files or folders, placed by beat number, embedded prompt, counter or time                                                    |
+| `move_image`         | Put an image on a beat (swapping), send it to the tray, or shift images left or right from a beat                                  |
+| `load_timing`        | Word or character timestamps JSON, or SRT/VTT; reports the match rate                                                              |
+| `load_voiceover`     | The voiceover audio, mixed into the video                                                                                          |
+| `load_music`         | A music bed that loops under the voice, dips while it speaks and fades in and out                                                  |
+| `set_camera_preset`  | Calm, default or lively                                                                                                            |
+| `update_settings`    | Any setting by group (`reveal`, `visibility`, `camera`, `acts`, `timing`, `export`, `audio`, …), a timing mode, or a new path seed |
+| `set_subtitle_style` | Pick a preset or custom style per aspect, change its properties, import a style JSON, or list styles                               |
+| `add_font`           | A TTF, OTF or WOFF2 font for subtitles                                                                                             |
+| `preview_frame`      | One frame as an image, at a time in seconds, `"reveal"` or `"end"`; optionally saved as PNG                                        |
+| `export_slot_map`    | The director's view at 4096 px with beat numbers                                                                                   |
+| `export_thumbnail`   | A 1280×720 thumbnail: the finished reveal, logo left, right or centre, with an optional title                                      |
+| `export_files`       | `beats.csv`, `tts.txt`, `prompts.jsonl`, `prompts.md`, `prompts.txt`, `subtitles.srt`/`.vtt`/`.ass`, `mapping.csv`                 |
+| `render_video`       | The MP4 with sound (or WebM where the browser has no H.264 encoder): aspect, resolution, fps, bitrate, range, burned-in subtitles  |
+| `build_video`        | A whole video from a recipe: inputs, look, then video, thumbnail, captions and project                                             |
 
-**Resources:** the guides, as `hindsight://docs/guide`, `…/pipeline`, `…/formats` and `…/mcp`. **Prompt:** `make_video`.
+**Resources:** the guides, as `hindsight://docs/writing`, `…/guide`, `…/pipeline`, `…/formats` and `…/mcp`. **Prompts:** `write_script`, `make_episode`, `make_video`.
 
 ## Files and safety
 
@@ -115,7 +131,7 @@ A typical session:
 
 ## Choosing the browser
 
-The server tries installed **Chrome**, then **Edge**, then Playwright's Chromium (if you have run `pnpm --filter @hindsight/studio exec playwright install chromium`). To use a specific browser, set `HINDSIGHT_BROWSER` to its executable. `HINDSIGHT_HEADED=1` shows the browser window, which helps with debugging.
+The server tries installed **Chrome**, then **Edge**, then Playwright's Chromium (if you have run `pnpm --filter @hindsight/studio exec playwright install chromium`). To use a specific browser, set `HINDSIGHT_BROWSER` to its executable. `HINDSIGHT_HEADED=1` shows the browser window from the start; the `show_studio` tool does the same at any time, keeping the project.
 
 ## Troubleshooting
 

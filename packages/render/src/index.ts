@@ -12,6 +12,8 @@ export type {
   RenderTarget,
 } from './types.ts';
 export { renderFrame, visibleTiles, type FrameInfo } from './frame.ts';
+export { renderThumbnail, type ThumbnailLayout, type ThumbnailOptions } from './thumbnail.ts';
+export { drawUniform, logoCanvas } from './uniform.ts';
 export {
   renderDirector,
   directorTransform,

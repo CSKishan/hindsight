@@ -2,17 +2,27 @@
  * The Hindsight MCP server: tools that make a logo-reveal storyboard video from Claude, from the
  * script to the MP4, plus the guides as resources and a "make a video" prompt.
  */
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { checkScript, IMAGE_STYLES, parseSettings } from '@hindsight/core';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-import { imageFiles, inputFile, outputDir, outputFile, PathError } from './paths.ts';
+import {
+  exportTextFiles,
+  type Json,
+  type RenderOptions,
+  renderVideo,
+  saveProject,
+  saveThumbnail,
+  TEXT_FILES,
+} from './actions.ts';
+import { imageFiles, inputFile, outputFile, PathError, workdir as workdirBase } from './paths.ts';
+import { parseRecipe, readRecipe, RecipeSchema, runRecipe } from './recipe.ts';
 import type { StudioSession } from './studio.ts';
 
-export const SERVER_VERSION = '1.0.0';
-
-type Json = Record<string, unknown>;
+export const SERVER_VERSION = '1.1.0';
 
 const text = (value: unknown): CallToolResult => ({
   content: [
@@ -53,7 +63,9 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
     {
       instructions:
         'Hindsight turns a logo into a hidden storyboard video: one 16:9 image tile per script beat, laid out in the shape of the logo; the camera travels tile to tile with the voiceover, then pulls back to reveal the logo. ' +
-        'Typical order: load_script → set_style_block (and scenes via edit_beats) → export_files (prompts.jsonl for the image generator) → set_logo → add_images → load_timing + load_voiceover → set_subtitle_style / set_camera_preset → preview_frame → render_video → save_project. ' +
+        'Writing a script: read hindsight://docs/writing (or use the write_script prompt), write script.md in that format, and run check_script until it is clean, before any voice is recorded. ' +
+        'Typical order: apply_profile (a channel look) → load_script → set_image_style and scenes via edit_beats → export_files (prompts.jsonl + prompts.md for the image generator) → set_logo → add_images → load_voiceover + load_timing (+ load_music) → preview_frame → render_video (with sound) → export_thumbnail → save_project. ' +
+        'A recipe JSON runs all of that in one call (build_video). show_studio opens the Studio in a window the user can watch and edit. ' +
         'Call get_status any time to see what is loaded and what is missing. Paths are absolute, or relative to the server working folder. Outputs never overwrite existing files unless overwrite is true.',
     },
   );
@@ -115,11 +127,63 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
         overwrite: z.boolean().optional(),
       },
     },
-    tool(async ({ path, overwrite }: { path: string; overwrite?: boolean }) => {
-      const out = outputFile(path, overwrite, '.hindsight');
-      const r = await studio.download(out, () => studio.call<Json>('saveProject'));
-      return text({ saved: out, bytes: r.bytes });
+    tool(async ({ path, overwrite }: { path: string; overwrite?: boolean }) =>
+      text(await saveProject(studio, path, overwrite)),
+    ),
+  );
+
+  server.registerTool(
+    'show_studio',
+    {
+      title: 'Show the Studio',
+      description:
+        'Opens the Studio in a browser window on the user’s screen, with the current project, so they can watch each change you make and edit anything themselves (their edits are part of the project you see in get_status). visible: false hides it again. The project is kept either way. If the user closes the window, the project in it is lost: save_project first.',
+      inputSchema: { visible: z.boolean().optional().describe('Default true') },
+    },
+    tool(async ({ visible }: { visible?: boolean }) => {
+      const v = visible ?? true;
+      const r = await studio.setVisible(v, tmpdir());
+      return text({
+        visible: v,
+        changed: r === 'changed',
+        note: v
+          ? 'The Studio is open in its own window. Changes made there and here are the same project.'
+          : 'The Studio runs hidden again.',
+      });
     }),
+  );
+
+  server.registerTool(
+    'save_profile',
+    {
+      title: 'Save a channel profile',
+      description:
+        'Saves the project’s look as a channel profile (.json): camera, subtitles and custom subtitle styles, reveal (Free/Uniform), image style or style block, sound mix, visibility, export settings. Per-video things (wordmark text, range, anchor beat, logo colour count) are left out. apply_profile puts it on any project.',
+      inputSchema: {
+        path: z.string().describe('e.g. ./channel.hindsight-profile.json'),
+        name: z.string().optional(),
+        description: z.string().optional(),
+        overwrite: z.boolean().optional(),
+      },
+    },
+    tool(async (a: { path: string; name?: string; description?: string; overwrite?: boolean }) => {
+      const out = outputFile(a.path, a.overwrite, '.json');
+      writeFileSync(out, await studio.call<string>('profile', a.name, a.description));
+      return text({ saved: out });
+    }),
+  );
+
+  server.registerTool(
+    'apply_profile',
+    {
+      title: 'Apply a channel profile',
+      description:
+        'Applies a channel profile (.json from save_profile or the Studio) to the project, so every video of a channel looks and sounds the same. Per-video settings stay as they are.',
+      inputSchema: { path: z.string() },
+    },
+    tool(async ({ path }: { path: string }) =>
+      text(await studio.useFiles('profile', [inputFile(path)])),
+    ),
   );
 
   // ---------------------------------------------------------------- script and prompts
@@ -145,6 +209,66 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
         return text(await studio.useFiles('script', [inputFile(a.path)], { applyChanges: apply }));
       if (a.text) return text(await studio.call('setScriptText', a.text, 'script.md', apply));
       throw new Error('Give a path or the script text.');
+    }),
+  );
+
+  server.registerTool(
+    'check_script',
+    {
+      title: 'Check a script',
+      description:
+        'Reviews a script.md before it is loaded or recorded, without changing the project: beats, words, estimated length, beats per act, beats that flash by (merge) or hold too long (split), parse problems, and suggestions. Use it while writing, until "ok" is true. The rules are in hindsight://docs/writing.',
+      inputSchema: {
+        text: z.string().optional().describe('The script itself'),
+        path: z.string().optional().describe('Or a script.md file'),
+        target_minutes: z.number().min(0.5).max(180).optional(),
+        wpm: z.number().min(90).max(240).optional().describe('Speaking speed (default 155)'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    tool(async (a: { text?: string; path?: string; target_minutes?: number; wpm?: number }) => {
+      const body = a.text ?? (a.path ? readFileSync(inputFile(a.path), 'utf8') : null);
+      if (body === null) throw new Error('Give the script text or a path.');
+      const settings = parseSettings(a.wpm ? { beats: { wpm: a.wpm } } : {});
+      return text(
+        checkScript(body, settings, a.target_minutes ? { targetMinutes: a.target_minutes } : {}),
+      );
+    }),
+  );
+
+  server.registerTool(
+    'list_image_styles',
+    {
+      title: 'Image styles',
+      description:
+        'The 10 built-in image styles (documentary, archival, mid-century, editorial-vector, clay-diorama, oil-painting, ligne-claire, noir, risograph, paper-cut) with their full style text, plus "custom" (the project’s own style block). Scenes stay the same when the style changes.',
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      try {
+        return text(await studio.call('imageStyles'));
+      } catch {
+        return text(IMAGE_STYLES);
+      }
+    },
+  );
+
+  server.registerTool(
+    'set_image_style',
+    {
+      title: 'Set the image style',
+      description:
+        'Switches every prompt to a built-in image style (see list_image_styles) or back to "custom" (the style block from set_style_block). The scenes don’t change, so one storyboard can be drawn in any style. new_seeds gives every beat a fresh seed for a new batch.',
+      inputSchema: {
+        style: z.string().optional(),
+        new_seeds: z.boolean().optional(),
+      },
+    },
+    tool(async (a: { style?: string; new_seeds?: boolean }) => {
+      let out: unknown = null;
+      if (a.style) out = await studio.call('setImageStyle', a.style);
+      if (a.new_seeds) out = { ...(out as Json), seeds: await studio.call('newSeeds') };
+      return text(out ?? (await status()));
     }),
   );
 
@@ -222,7 +346,7 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
     {
       title: 'Set the style block',
       description:
-        'The paragraph that fixes the look of every image (it goes first in each prompt by default). Optionally change the prompt template: placeholders {style} {scene} {text} {label} {act} {act_colour_hex} {act_colour_name} {number} {notes}.',
+        'Your own style paragraph for every image (used when the image style is "custom"; setting it switches to custom). Start with the medium, then light, palette and texture; keep it shorter than a scene. Optionally change the prompt template: placeholders {style} {medium} (the first sentence) {look} (the rest) {scene} {text} {label} {act} {act_colour_hex} {act_colour_name} {number} {notes}.',
       inputSchema: {
         text: z.string().optional(),
         path: z.string().optional().describe('A .txt file with the style block'),
@@ -231,6 +355,7 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
     },
     tool(async (a: { text?: string; path?: string; template?: string }) => {
       if (a.template !== undefined) await studio.call('setTemplate', a.template);
+      if (a.path || a.text !== undefined) await studio.call('setImageStyle', 'custom');
       if (a.path) return text(await studio.useFiles('styleBlock', [inputFile(a.path)]));
       if (a.text !== undefined) return text(await studio.call('setStyleBlock', a.text));
       return text(await status());
@@ -337,12 +462,27 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
     {
       title: 'Load the voiceover audio',
       description:
-        'The voiceover file (MP3, WAV, M4A…), kept with the project. The exported video has no audio: combine them in an editor, both starting at 0.',
+        'The voiceover file (MP3, WAV, M4A…), kept with the project and mixed into the exported video (settings group "audio": includeVoice, voiceGain).',
       inputSchema: { path: z.string() },
     },
     tool(async ({ path }: { path: string }) =>
       text(await studio.useFiles('audio', [inputFile(path)])),
     ),
+  );
+
+  server.registerTool(
+    'load_music',
+    {
+      title: 'Load a music bed',
+      description:
+        'A music file that loops under the voice in the exported video: it dips while the voice speaks and fades in and out. Tune it with update_settings group "audio": musicGain (dB, default -16), duck (dB, default 10), duckAttack, duckRelease, musicFadeIn, musicFadeOut, includeMusic. remove: true takes it out.',
+      inputSchema: { path: z.string().optional(), remove: z.boolean().optional() },
+    },
+    tool(async (a: { path?: string; remove?: boolean }) => {
+      if (a.remove) return text(await studio.call('clearMusic'));
+      if (!a.path) throw new Error('Give a path, or remove: true.');
+      return text(await studio.useFiles('music', [inputFile(a.path)]));
+    }),
   );
 
   // ---------------------------------------------------------------- look
@@ -364,7 +504,7 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
     {
       title: 'Update settings',
       description:
-        'Changes settings by group, e.g. {"reveal": {"wordmarkText": "Gull Point", "peek": true}, "visibility": {"mode": "sealed"}, "acts": {"source": "script"}, "camera": {"fill": 0.7}, "timing": {"fixedHold": 4}}. Groups: beats, prompts, timing, images, subtitles, layout, palette, acts, path, camera, visibility, reveal, look, export. Invalid values are rejected and nothing changes. Also: timing_mode for beats without a voiceover, and reseed to try another camera path.',
+        'Changes settings by group, e.g. {"reveal": {"wordmarkText": "Gull Point", "shape": "uniform", "peek": true}, "visibility": {"mode": "sealed"}, "acts": {"source": "script"}, "camera": {"fill": 0.7}, "audio": {"musicGain": -18, "duck": 12}}. reveal.shape: "free" (the tiles make the shape; curved logos) or "uniform" (straight rows, cut to the exact logo outline and colours at the reveal; straight-edged logos). Groups: beats, prompts, timing, images, subtitles, layout, palette, acts, path, camera, visibility, reveal, look, export, audio. Invalid values are rejected and nothing changes. Also: timing_mode for beats without a voiceover, and reseed to try another camera path.',
       inputSchema: {
         settings: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
         timing_mode: z.enum(['estimate', 'fixed']).optional(),
@@ -518,52 +658,80 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
     {
       title: 'Export text files',
       description:
-        'Writes the text outputs into a folder: beats.csv, tts.txt (exactly what the voice tool should read), prompts.jsonl and prompts.txt (one per beat, with filename_prefix beat_037…), subtitles.srt/.vtt/.ass, mapping.csv. Files that can’t be made yet (e.g. subtitles with no beats) are skipped.',
+        'Writes the text outputs into a folder: beats.csv, tts.txt (exactly what the voice tool should read), prompts.jsonl (one per beat: prompt, filename_prefix beat_037, seed, width, height, style), prompts.md (a readable image brief per act and beat), prompts.txt, subtitles.srt/.vtt/.ass, mapping.csv. Files that can’t be made yet (e.g. subtitles with no beats) are skipped.',
       inputSchema: {
         dir: z.string(),
-        files: z
-          .array(
-            z.enum([
-              'beats.csv',
-              'tts.txt',
-              'prompts.jsonl',
-              'prompts.txt',
-              'subtitles.srt',
-              'subtitles.vtt',
-              'subtitles.ass',
-              'mapping.csv',
-            ]),
-          )
-          .optional()
-          .describe('Default: all'),
+        files: z.array(z.enum(TEXT_FILES)).optional().describe('Default: all'),
         overwrite: z.boolean().optional(),
       },
     },
-    tool(async (a: { dir: string; files?: string[]; overwrite?: boolean }) => {
-      const dir = outputDir(a.dir);
-      const all = await studio.call<Record<string, string | null>>('texts');
-      const written: string[] = [];
-      const skipped: string[] = [];
-      for (const [name, body] of Object.entries(all)) {
-        if (a.files && !a.files.includes(name)) continue;
-        if (body === null) {
-          skipped.push(name);
-          continue;
-        }
-        const out = outputFile(join(dir, name), a.overwrite);
-        writeFileSync(out, body);
-        written.push(out);
-      }
-      return text({ written, skipped });
-    }),
+    tool(async (a: { dir: string; files?: string[]; overwrite?: boolean }) =>
+      text(await exportTextFiles(studio, a.dir, a.files, a.overwrite)),
+    ),
   );
+
+  server.registerTool(
+    'export_thumbnail',
+    {
+      title: 'Save a thumbnail',
+      description:
+        'Saves a thumbnail PNG (1280×720 by default): the finished reveal, the logo made of the video’s own scenes, with the logo on the left, right or centre and an optional title beside or below it. Returns the image so you can check it.',
+      inputSchema: {
+        path: z.string().describe('e.g. ./thumbnail.png'),
+        layout: z.enum(['left', 'right', 'center']).optional().describe('Where the logo sits'),
+        title: z.string().optional(),
+        width: z.number().int().min(320).max(3840).optional(),
+        height: z.number().int().min(180).max(2160).optional(),
+        overwrite: z.boolean().optional(),
+      },
+    },
+    tool(
+      async (a: {
+        path: string;
+        layout?: 'left' | 'right' | 'center';
+        title?: string;
+        width?: number;
+        height?: number;
+        overwrite?: boolean;
+      }) => {
+        const opts: Parameters<typeof saveThumbnail>[2] = { layout: a.layout ?? 'left' };
+        if (a.title) opts.title = a.title;
+        if (a.width) opts.width = a.width;
+        if (a.height) opts.height = a.height;
+        const r = await saveThumbnail(studio, a.path, opts, a.overwrite);
+        return {
+          content: [
+            { type: 'image', data: r.png, mimeType: 'image/png' },
+            { type: 'text', text: `Saved ${r.saved}` },
+          ],
+        };
+      },
+    ),
+  );
+
+  const progressReporter = (extra: Extra) => {
+    const token = extra._meta?.progressToken;
+    if (token === undefined) return undefined;
+    return (frame: number, frames: number) =>
+      extra
+        .sendNotification({
+          method: 'notifications/progress',
+          params: {
+            progressToken: token,
+            progress: frame,
+            total: frames,
+            message: `Frame ${frame} of ${frames}`,
+          },
+        })
+        .catch(() => undefined);
+  };
 
   server.registerTool(
     'render_video',
     {
       title: 'Render the video',
       description:
-        'Renders the MP4 (H.264; WebM VP9 if the browser lacks an H.264 encoder) with the same renderer as the Studio. Without a voiceover timing file, beats use estimated or fixed durations. Rendering is faster than real time; a full video can still take minutes. Use start/end (seconds) for a quick test range first.',
+        'Renders the MP4 (H.264 with AAC sound; WebM/Opus if the browser lacks an H.264 encoder) with the same renderer as the Studio. The voiceover and music bed are mixed in (settings group "audio"). Without a voiceover timing file, beats use estimated or fixed durations. Rendering is faster than real time; a full video can still take minutes. Use start/end (seconds) for a quick test range first.',
       inputSchema: {
         path: z.string().describe('Output file, e.g. ./video.mp4'),
         aspect: aspect.optional(),
@@ -591,8 +759,7 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
         },
         extra,
       ) => {
-        const out = outputFile(a.path, a.overwrite, '.mp4');
-        const opts: Json = {};
+        const opts: RenderOptions = {};
         if (a.aspect) opts.aspect = a.aspect;
         if (a.resolution) opts.resolution = a.resolution;
         if (a.fps) opts.fps = a.fps;
@@ -600,45 +767,38 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
         if (a.start !== undefined) opts.start = a.start;
         if (a.end !== undefined) opts.end = a.end;
         if (a.burn_subtitles !== undefined) opts.burnSubtitles = a.burn_subtitles;
-        const token = extra._meta?.progressToken;
-        let done = false;
-        const progress = (async () => {
-          while (!done && token !== undefined) {
-            await new Promise((r) => setTimeout(r, 1000));
-            const s = await studio.call<{ state: string; frame?: number; frames?: number }>(
-              'exportStatus',
-            );
-            if (s.state === 'running' && s.frames)
-              await extra
-                .sendNotification({
-                  method: 'notifications/progress',
-                  params: {
-                    progressToken: token,
-                    progress: s.frame ?? 0,
-                    total: s.frames,
-                    message: `Frame ${s.frame} of ${s.frames}`,
-                  },
-                })
-                .catch(() => undefined);
-          }
-        })();
-        try {
-          const r = await studio.download(out, () => studio.call<Json>('exportVideo', opts));
-          // The Studio picks the container; keep the extension honest.
-          const name = String(r.fileName ?? '');
-          let saved = out;
-          if (name.endsWith('.webm') && !out.endsWith('.webm')) {
-            saved = out.replace(/\.[^.\\/]+$/, '') + '.webm';
-            const target = outputFile(saved, a.overwrite);
-            renameSync(out, target);
-          }
-          return text({ saved, ...r });
-        } finally {
-          done = true;
-          await progress;
-        }
+        return text(await renderVideo(studio, a.path, opts, a.overwrite, progressReporter(extra)));
       },
     ),
+  );
+
+  server.registerTool(
+    'build_video',
+    {
+      title: 'Build a video from a recipe',
+      description:
+        'Makes a whole video in one call from a recipe: profile, script, logo, images, voiceover, timing, music, image style, camera, subtitles and settings, then the text files, thumbnail, video and project. Give a recipe .json path (its relative paths resolve against its folder) or the recipe itself (paths resolve against the working folder). With strict: true it stops before rendering if beats lack images, the voice matches under 90% of the script, or the logo reads poorly. The same recipe runs without Claude: node hindsight-mcp.js render recipe.json. Format: hindsight://docs/formats#recipe-json.',
+      inputSchema: {
+        path: z.string().optional().describe('A recipe .json file'),
+        recipe: RecipeSchema.optional().describe('Or the recipe itself'),
+      },
+    },
+    tool(async (a: { path?: string; recipe?: unknown }, extra) => {
+      let r;
+      if (a.path) {
+        const { recipe, base } = readRecipe(a.path);
+        r = await runRecipe(studio, recipe, base, undefined, progressReporter(extra));
+      } else if (a.recipe) {
+        r = await runRecipe(
+          studio,
+          parseRecipe(a.recipe),
+          workdirBase(),
+          undefined,
+          progressReporter(extra),
+        );
+      } else throw new Error('Give a recipe path or a recipe.');
+      return text(r);
+    }),
   );
 
   // ---------------------------------------------------------------- docs and a guided prompt
@@ -648,6 +808,7 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
     ['pipeline', 'pipeline.md', 'Pipeline guide (voice, images, timing tools)'],
     ['formats', 'formats.md', 'File formats'],
     ['mcp', 'mcp.md', 'Using Hindsight from Claude'],
+    ['writing', 'writing.md', 'Writing scripts and scenes for Hindsight (and Krea 2 prompts)'],
   ] as const) {
     server.registerResource(
       name,
@@ -693,6 +854,76 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
               '4. load_timing and load_voiceover if given (report the match rate).',
               '5. Choose a camera preset and subtitle style that suit the script, set the wordmark (update_settings reveal.wordmarkText), and preview_frame a few moments plus "reveal" to check.',
               '6. render_video a 5 s test range, then the full video, and save_project next to it. Report where everything is.',
+            ].join('\n'),
+          },
+        },
+      ],
+    }),
+  );
+
+  server.registerPrompt(
+    'write_script',
+    {
+      title: 'Write a Hindsight script',
+      description:
+        'Researches and writes a narration script in Hindsight’s format (one beat per paragraph, acts as ## headings), checks it with check_script, then writes a style-neutral scene for every beat.',
+      argsSchema: {
+        topic: z.string().describe('What the video is about, e.g. "How Google rose to dominance"'),
+        minutes: z.string().optional().describe('Target length in minutes (default 12)'),
+        folder: z.string().optional().describe('Where to save script.md (default ./)'),
+        style: z.string().optional().describe('Built-in image style (default documentary)'),
+      },
+    },
+    (a) => ({
+      messages: [
+        {
+          role: 'user',
+          content: {
+            type: 'text',
+            text: [
+              `Write a Hindsight script about: ${a.topic}. Target: ${a.minutes ?? '12'} minutes.`,
+              'First read hindsight://docs/writing and follow it exactly.',
+              '1. Research the facts. Keep a short list of claims with their sources; never invent numbers, dates or quotes. Anything uncertain is said as uncertain.',
+              '2. Plan 4 or 5 acts with a clear arc (origin, rise, peak, turn, legacy or fall), and a hook in the first three beats.',
+              `3. Write script.md: a # title, ## act headings, one beat per paragraph (one image per thought, 10–16 spoken words, one or two short sentences), [[year]] labels where a date matters, **emphasis** sparingly. Save it in ${a.folder ?? './'}.`,
+              `4. Run check_script with target_minutes ${a.minutes ?? '12'} and fix every problem and suggestion. Repeat until "ok" is true.`,
+              `5. new_project, load_script, set_image_style ${a.style ?? 'documentary'}, then edit_beats with a scene for every beat, written by the scene rules in the guide (style-neutral, concrete, no brand names, logos, readable text or real people’s names).`,
+              `6. export_files prompts.jsonl, prompts.md and tts.txt into ${a.folder ?? './'}, and save_project. Report the beat count, length, act sizes and where the files are.`,
+            ].join('\n'),
+          },
+        },
+      ],
+    }),
+  );
+
+  server.registerPrompt(
+    'make_episode',
+    {
+      title: 'Make an episode end to end',
+      description:
+        'From finished inputs (script, logo, ComfyUI images, voiceover with timestamps, optional music and channel profile) to the MP4 with sound, thumbnail, captions and project, checking each step.',
+      argsSchema: {
+        folder: z.string().describe('The episode folder (script.md, logo, renders/, voice files…)'),
+        profile: z.string().optional().describe('Channel profile .json'),
+        wordmark: z.string().optional().describe('Text under the logo at the reveal'),
+        title: z.string().optional().describe('Thumbnail title'),
+      },
+    },
+    (a) => ({
+      messages: [
+        {
+          role: 'user',
+          content: {
+            type: 'text',
+            text: [
+              `Make the Hindsight episode in ${a.folder}.`,
+              '1. Look in the folder for: script.md, the logo (SVG preferred), the images folder, the voiceover audio and its timestamps JSON, and music. Ask me if something is missing or ambiguous.',
+              `2. ${a.profile ? `apply_profile ${a.profile}, then ` : ''}load_script, set_logo, add_images, load_voiceover, load_timing, load_music.`,
+              '3. get_status: every beat needs an image (fix gaps with move_image), the match rate should be above 90%, legibility 0.65 or more. For a straight-edged logo use reveal.shape "uniform"; for a curved one keep "free".',
+              `4. Set the wordmark${a.wordmark ? ` to "${a.wordmark}"` : ' to the company name'} (update_settings reveal.wordmarkText). show_studio if I want to watch.`,
+              '5. preview_frame at 0, a mid-point and "reveal". Fix anything that looks wrong.',
+              '6. render_video a 10-second test range with sound, then the full video (1080p).',
+              `7. export_thumbnail (layout left${a.title ? `, title "${a.title}"` : ''}), export_files subtitles.vtt, and save_project. Report every path.`,
             ].join('\n'),
           },
         },

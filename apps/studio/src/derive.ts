@@ -12,11 +12,13 @@ import {
   type Beat,
   buildTimeline,
   chunkSubtitles,
+  buildLogoArt,
   type ComposedPrompt,
-  composePrompts,
+  composeProjectPrompts,
   cueOptions,
   type FitResult,
   type LogoAnalysis,
+  type LogoArt,
   layoutLogo,
   type Pin,
   type ProjectPath,
@@ -72,8 +74,23 @@ export const stageAlign = memo(
 );
 
 export const stagePrompts = memo(
-  (beats: Beat[], acts: Act[], styleBlock: string, template: string): ComposedPrompt[] =>
-    composePrompts(beats, acts, styleBlock, template),
+  (
+    beats: Beat[],
+    acts: Act[],
+    styleBlock: string,
+    prompts: Settings['prompts'],
+  ): ComposedPrompt[] => composeProjectPrompts(beats, acts, styleBlock, prompts),
+);
+
+/** The logo in its palette colours, for the Uniform reveal. */
+export const stageLogoArt = memo((analysis: LogoAnalysis): LogoArt =>
+  buildLogoArt(analysis.mask, analysis.palette),
+);
+
+/** Uniform lays tiles in straight rows (no brick offset), so edges line up with straight logos. */
+const layoutFor = memo(
+  (layout: Settings['layout'], shape: Settings['reveal']['shape']): Settings['layout'] =>
+    shape === 'uniform' && layout.brickOffset !== 0 ? { ...layout, brickOffset: 0 } : layout,
 );
 
 export const stageAnalysis = memo(
@@ -203,6 +220,7 @@ const stageDerived = memo(
     beats: Beat[],
     timeline: Timeline,
     cues: SubtitleCue[],
+    logo: LogoArt,
   ): Derived => ({
     layout,
     path: path.plan,
@@ -210,6 +228,7 @@ const stageDerived = memo(
     acts: path.acts,
     timeline,
     cues,
+    logo,
   }),
 );
 
@@ -254,7 +273,7 @@ export function derive(input: DeriveInput): DeriveResult {
   const timed = stageTimed(beats, align, input.timingMode, s.timing);
   const cues = stageCues(timed, align?.words, s, input.customStyles, aspect);
   const out: DeriveResult = {
-    prompts: stagePrompts(beats, acts, input.styleBlock, s.prompts.template),
+    prompts: stagePrompts(beats, acts, input.styleBlock, s.prompts),
     timed,
     cues,
     align: alignStage,
@@ -279,7 +298,7 @@ export function derive(input: DeriveInput): DeriveResult {
   out.layout = stageLayout(
     out.analysis.value,
     beats.length,
-    s.layout,
+    layoutFor(s.layout, s.reveal.shape),
     s.reveal.margin,
     s.reveal.wordmarkSpace,
   );
@@ -305,6 +324,7 @@ export function derive(input: DeriveInput): DeriveResult {
     out.timeline.value.beats,
     out.timeline.value.timeline,
     cues,
+    stageLogoArt(out.analysis.value),
   );
   return out;
 }

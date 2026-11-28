@@ -1,5 +1,7 @@
 /** Prompt composition (SPEC §8.5). */
+import { beatSeed, effectiveStyle, type ImageStyle, splitStyleBlock } from './image-styles.ts';
 import type { Act, Beat } from './schema.ts';
+import type { Settings } from './settings.ts';
 
 export const DEFAULT_TEMPLATE = '{style}\n\n{scene}';
 
@@ -79,8 +81,11 @@ export function composePrompt(
     return { beatId: beat.id, number: beat.number, prompt: beat.prompt.trim(), source: 'override' };
   }
   const hasScene = !!beat.scene?.trim();
+  const { medium, look } = splitStyleBlock(styleBlock);
   const values: Record<string, string> = {
     style: styleBlock.trim(),
+    medium,
+    look,
     scene: hasScene ? (beat.scene as string).trim() : beat.text,
     text: beat.text,
     label: beat.label ?? '',
@@ -93,7 +98,10 @@ export function composePrompt(
   const out: ComposedPrompt = {
     beatId: beat.id,
     number: beat.number,
-    prompt: fillTemplate(template, values).trim(),
+    prompt: fillTemplate(template, values)
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim(),
     source: 'template',
   };
   if (!hasScene && /\{scene\}/.test(template))
@@ -111,6 +119,30 @@ export function composePrompts(
   return beats.map((b) => composePrompt(b, byId.get(b.actId), styleBlock, template));
 }
 
+/**
+ * The project's prompts: a built-in image style (settings.prompts.imageStyle) replaces the style
+ * block and brings its own template; 'custom' uses the project's style block and template.
+ */
+export function composeProjectPrompts(
+  beats: Beat[],
+  acts: Act[],
+  styleBlock: string,
+  prompts: Pick<Settings['prompts'], 'imageStyle' | 'template'>,
+): ComposedPrompt[] {
+  const eff = effectiveStyle(prompts, styleBlock, DEFAULT_TEMPLATE);
+  return composePrompts(beats, acts, eff.block, eff.template);
+}
+
+/** Extra fields for prompts.jsonl and prompts.md. */
+export interface PromptExportOptions {
+  /** settings.prompts.seedSalt */
+  seedSalt?: number;
+  width?: number;
+  height?: number;
+  /** The built-in style id, or 'custom'. */
+  imageStyle?: string;
+}
+
 /** `beat_037`-style filename prefix. Numbers pad to 3 digits; letter suffixes are kept. */
 export function filenamePrefix(number: string): string {
   const m = number.match(/^(\d+)([a-z]*)$/i);
@@ -119,7 +151,12 @@ export function filenamePrefix(number: string): string {
     : `beat_${number}`;
 }
 
-export function toPromptsJsonl(prompts: ComposedPrompt[], beats: Beat[], acts: Act[]): string {
+export function toPromptsJsonl(
+  prompts: ComposedPrompt[],
+  beats: Beat[],
+  acts: Act[],
+  opts: PromptExportOptions = {},
+): string {
   const beatById = new Map(beats.map((b) => [b.id, b]));
   const actById = new Map(acts.map((a) => [a.id, a]));
   return prompts
@@ -134,10 +171,57 @@ export function toPromptsJsonl(prompts: ComposedPrompt[], beats: Beat[], acts: A
         aspect: '16:9',
         act: a?.name ?? '',
         act_colour_hex: a?.colourHex ?? '',
+        seed: beatSeed(p.beatId, opts.seedSalt ?? 0),
+        width: opts.width ?? 2048,
+        height: opts.height ?? 1152,
+        style: opts.imageStyle ?? 'custom',
       });
     })
     .join('\n')
     .concat(prompts.length ? '\n' : '');
+}
+
+/**
+ * A readable image brief: per act, each beat's spoken line, scene, file name, seed and the full
+ * prompt, for reviewing before generating.
+ */
+export function toPromptsMarkdown(
+  prompts: ComposedPrompt[],
+  beats: Beat[],
+  acts: Act[],
+  opts: PromptExportOptions & { title?: string; style?: ImageStyle | null } = {},
+): string {
+  const byId = new Map(beats.map((b) => [b.id, b]));
+  const actName = new Map(acts.map((a) => [a.id, a.name]));
+  const lines: string[] = [`# Image prompts${opts.title ? `: ${opts.title}` : ''}`, ''];
+  lines.push(
+    `${prompts.length} images, ${opts.width ?? 2048}×${opts.height ?? 1152}, style: ${opts.style ? `${opts.style.name} (\`${opts.style.id}\`)` : 'custom'}.`,
+    'Each file should start with its name below (beat_037…) so Hindsight places it automatically.',
+    '',
+  );
+  let act: string | null = null;
+  for (const p of prompts) {
+    const b = byId.get(p.beatId);
+    if (!b) continue;
+    const name = actName.get(b.actId) ?? '';
+    if (name !== act) {
+      act = name;
+      lines.push(`## ${name || 'Beats'}`, '');
+    }
+    lines.push(
+      `### ${b.number}${b.label ? ` · ${b.label}` : ''}`,
+      '',
+      `- **File:** \`${filenamePrefix(p.number)}\` · **Seed:** ${beatSeed(p.beatId, opts.seedSalt ?? 0)}`,
+      `- **Spoken:** ${b.text}`,
+      `- **Scene:** ${b.scene?.trim() || '_none: the spoken text is used_'}`,
+      '',
+      '```text',
+      p.prompt,
+      '```',
+      '',
+    );
+  }
+  return lines.join('\n');
 }
 
 /** One prompt per line; newlines inside a prompt become spaces. */

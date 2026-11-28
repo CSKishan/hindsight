@@ -32,6 +32,7 @@ import {
   pickMip,
   renderDirector,
   renderFrame,
+  renderThumbnail,
   visibleTiles,
   type RenderContext,
   type RenderProject,
@@ -439,5 +440,109 @@ describe('render', () => {
     renderFrame(a.ctx, project, derived, {}, 7.3, target);
     renderFrame(b.ctx, project, derived, {}, 7.3, target);
     expect(a.calls).toEqual(b.calls);
+  });
+
+  describe('Uniform reveal', () => {
+    const art = { width: 4, height: 4, data: new Uint8ClampedArray(64).fill(255) };
+
+    it('draws exactly like Free where it can’t composite (no OffscreenCanvas)', () => {
+      const free = fixture();
+      const uni = fixture({ reveal: { shape: 'uniform' } });
+      const a = mockContext();
+      const b = mockContext();
+      const t = free.derived.timeline.duration;
+      renderFrame(a.ctx, free.project, { ...free.derived, logo: art }, {}, t, target);
+      renderFrame(b.ctx, uni.project, { ...uni.derived, logo: art }, {}, t, target);
+      expect(b.calls).toEqual(a.calls);
+    });
+
+    it('cuts the tiles to the logo and tints them with it at the reveal, and only then', () => {
+      const layers: ReturnType<typeof mockContext>[] = [];
+      class FakeCanvas {
+        readonly m = mockContext();
+        constructor(
+          public width: number,
+          public height: number,
+        ) {
+          layers.push(this.m);
+        }
+        getContext() {
+          return this.m.ctx;
+        }
+      }
+      const g = globalThis as Record<string, unknown>;
+      const saved = { oc: g.OffscreenCanvas, id: g.ImageData };
+      g.OffscreenCanvas = FakeCanvas;
+      g.ImageData = class {
+        constructor(
+          public data: Uint8ClampedArray,
+          public width: number,
+          public height: number,
+        ) {}
+      };
+      try {
+        const { derived, project } = fixture({ reveal: { shape: 'uniform' } });
+        const d = { ...derived, logo: { ...art, data: new Uint8ClampedArray(64) } };
+        const early = mockContext();
+        renderFrame(early.ctx, project, d, {}, 1, target);
+        expect(layers).toHaveLength(0);
+
+        const end = mockContext();
+        renderFrame(end.ctx, project, d, {}, d.timeline.duration, target);
+        // The logo art, the tile layer and the mask layer.
+        expect(layers).toHaveLength(3);
+        const [, tiles, mask] = layers as [
+          unknown,
+          ReturnType<typeof mockContext>,
+          ReturnType<typeof mockContext>,
+        ];
+        // Tiles go to their own layer, not the frame.
+        expect(tiles.calls.some((c) => c.op === 'fill' || c.op === 'drawImage')).toBe(true);
+        // The frame gets the logo underneath and the finished layer on top.
+        expect(end.calls.filter((c) => c.op === 'drawImage')).toHaveLength(2);
+        expect(mask.calls.some((c) => c.op === 'drawImage')).toBe(true);
+        expect(tiles.ctx.globalCompositeOperation).toBe('source-over');
+      } finally {
+        g.OffscreenCanvas = saved.oc;
+        g.ImageData = saved.id;
+      }
+    });
+  });
+
+  it('frames a thumbnail with the logo to one side and the title beside it', () => {
+    const { derived, project } = fixture({ reveal: { wordmarkText: 'Gull Point' } });
+    const left = mockContext();
+    renderThumbnail(
+      left.ctx,
+      project,
+      derived,
+      {},
+      {
+        width: 1280,
+        height: 720,
+        layout: 'left',
+        title: 'The Lamp at Gull Point',
+      },
+    );
+    // The title replaces the wordmark, on the right half.
+    expect(left.texts()).not.toContain('Gull Point');
+    const title = left.calls.filter((c) => c.op === 'fillText');
+    expect(title.map((c) => c.args[0]).join(' ')).toBe('The Lamp at Gull Point');
+    expect(title.every((c) => (c.args[1] as number) > 640)).toBe(true);
+    const right = mockContext();
+    renderThumbnail(
+      right.ctx,
+      project,
+      derived,
+      {},
+      {
+        width: 1280,
+        height: 720,
+        layout: 'right',
+        title: 'The Lamp at Gull Point',
+      },
+    );
+    const t2 = right.calls.filter((c) => c.op === 'fillText');
+    expect(t2.every((c) => (c.args[1] as number) < 640)).toBe(true);
   });
 });

@@ -8,6 +8,10 @@ export const SETTING_HELP: Record<string, string> = {
   'beats.warnMax': 'Flag beats outside these limits',
   'beats.numbering': 'Keep beat numbers stable for filenames',
   'prompts.template': 'How each prompt is built',
+  'prompts.imageStyle': 'The look of every image: a built-in style or your own style block',
+  'prompts.seedSalt': 'Change it to get a fresh set of seeds for every beat',
+  'prompts.width': 'Image width suggested to the generator',
+  'prompts.height': 'Image height suggested to the generator',
   'timing.fixedHold': 'Hold per beat with no timing',
   'timing.arriveOffset': 'When the camera lands relative to the beat start',
   'timing.maxMoveShare': 'Most of a beat’s time a move may take',
@@ -51,6 +55,8 @@ export const SETTING_HELP: Record<string, string> = {
   'reveal.wordmarkWeight': 'The wordmark’s weight',
   'reveal.peek': 'Optional 3-second mid-video glimpse',
   'reveal.peekAt': 'Optional 3-second mid-video glimpse',
+  'reveal.shape':
+    'Free: the tiles alone make the shape. Uniform: straight rows, cut to the logo’s exact outline and colours at the reveal',
   'subtitles.enabled': 'Show subtitles',
   'subtitles.minCue': 'Cue duration limits',
   'subtitles.maxCue': 'Cue duration limits',
@@ -61,6 +67,15 @@ export const SETTING_HELP: Record<string, string> = {
   'export.bitrate': 'Video output',
   'export.range': 'Video output',
   'export.burnSubtitles': 'Video output',
+  'audio.includeVoice': 'Put the voiceover in the exported video',
+  'audio.includeMusic': 'Put the music bed in the exported video',
+  'audio.voiceGain': 'Voiceover level (dB)',
+  'audio.musicGain': 'Music level with no voice (dB)',
+  'audio.duck': 'How far the music dips under the voice (dB)',
+  'audio.duckAttack': 'How early the music dips before speech (s)',
+  'audio.duckRelease': 'How long the music takes to come back after speech (s)',
+  'audio.musicFadeIn': 'Music fade-in at the start (s)',
+  'audio.musicFadeOut': 'Music fade-out at the end (s)',
 };
 
 export const settingHelp = (key: string): string | undefined => SETTING_HELP[key];

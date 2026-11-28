@@ -3,7 +3,7 @@
  * headless Chrome or Edge through its automation API (apps/studio/src/automation.ts). Using the
  * real Studio means previews and videos come from the same renderer and encoder as the web app.
  */
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, rmSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { type Browser, chromium, type Page } from 'playwright-core';
@@ -86,6 +86,7 @@ export class StudioSession {
       '--disable-renderer-backgrounding',
       '--disable-backgrounding-occluded-windows',
     ];
+    if (this.opts.headed) args.push('--window-size=1440,960');
     const headless = !this.opts.headed;
     const tries: Array<{ label: string; run: () => Promise<Browser> }> = [];
     if (this.opts.browserPath)
@@ -123,9 +124,10 @@ export class StudioSession {
       this.serverUrl = s.url;
     }
     if (!this.browser || !this.browser.isConnected()) this.browser = await this.launch();
+    // A visible Studio uses the window's own size, like a normal browser tab.
     const context = await this.browser.newContext({
       acceptDownloads: true,
-      viewport: { width: 1280, height: 900 },
+      viewport: this.opts.headed ? null : { width: 1280, height: 900 },
     });
     const page = await context.newPage();
     page.on('pageerror', (e) => this.opts.log(`Studio error: ${e.message}`));
@@ -171,6 +173,41 @@ export class StudioSession {
     await file.saveAs(saveTo);
     await file.delete().catch(() => undefined);
     return result;
+  }
+
+  /** Before the first page: show the window from the start. */
+  setHeadedOnStart(headed: boolean): void {
+    this.opts.headed = headed;
+  }
+
+  /** Whether the Studio window is shown. */
+  get visible(): boolean {
+    return !!this.opts.headed;
+  }
+
+  /**
+   * Shows the Studio in a window you can watch and use (or hides it again), keeping the project:
+   * it's saved to `handoffDir`, the browser restarts, and the project is opened again.
+   */
+  async setVisible(visible: boolean, handoffDir: string): Promise<'changed' | 'unchanged'> {
+    const alive = !!this.current && !this.current.isClosed();
+    if (visible === this.visible && alive) return 'unchanged';
+    let saved: string | null = null;
+    if (alive) {
+      saved = join(handoffDir, `hindsight-handoff-${process.pid}-${Date.now()}.hindsight`);
+      await this.download(saved, () => this.call('saveProject'));
+    }
+    await this.browser?.close().catch(() => undefined);
+    this.browser = null;
+    this.current = null;
+    this.opts.headed = visible;
+    try {
+      if (saved) await this.useFiles('project', [saved]);
+      else await this.page();
+    } finally {
+      if (saved) rmSync(saved, { force: true });
+    }
+    return 'changed';
   }
 
   async close(): Promise<void> {

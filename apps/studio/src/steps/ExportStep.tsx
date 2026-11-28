@@ -1,6 +1,10 @@
-import { toAss, toPromptsJsonl, toSrt, toVtt } from '@hindsight/core';
+import { toAss, toSrt, toVtt } from '@hindsight/core';
+import type { ThumbnailLayout } from '@hindsight/render';
 import { useEffect, useState } from 'react';
 import { beatSheetCsv } from '../beats-actions.ts';
+import { Select } from '../components/Fields.tsx';
+import { thumbnailPng } from '../export/thumbnail.ts';
+import { promptFiles } from '../prompt-files.ts';
 import type { DeriveResult } from '../derive.ts';
 import {
   cancelExport,
@@ -34,10 +38,22 @@ export function ExportStep({ result }: { result: DeriveResult }) {
   const t = useStudio((st) => st.t);
   const status = useExport((e) => e.status);
   const beats = useStudio((st) => st.beats);
-  const acts = useStudio((st) => st.acts);
   const images = useStudio((st) => st.images);
   const [toDisk, setToDisk] = useState(canStream);
   const [codec, setCodec] = useState<string>('…');
+  const voice = useStudio((st) => st.audio);
+  const music = useStudio((st) => st.music);
+  const mix = useStudio((st) => st.settings.audio);
+  const scriptTitle = useStudio((st) => st.script?.title ?? '');
+  const [thumbLayout, setThumbLayout] = useState<ThumbnailLayout>('left');
+  const [thumbTitle, setThumbTitle] = useState(scriptTitle);
+  const parts = [
+    voice && mix.includeVoice ? 'voiceover' : null,
+    music && mix.includeMusic ? 'music' : null,
+  ].filter(Boolean);
+  const soundLabel = parts.length
+    ? `Sound: ${parts.join(' and ')} (AAC or Opus, 48 kHz stereo).`
+    : 'No sound: load a voiceover or music in step 6 to include it.';
   const set = useStudio.getState().setSettings;
   const tl = result.derived?.timeline;
   const size = exportSize(s.resolution, s.aspect);
@@ -254,6 +270,9 @@ export function ExportStep({ result }: { result: DeriveResult }) {
           <p className="small" data-testid="export-summary">
             {frames} frames · {formatTime(seconds)} · {codec} · about {mb(estimate)}
           </p>
+          <p className="small dim" data-testid="export-sound">
+            {soundLabel}
+          </p>
           {canStream ? (
             <label className="row">
               <input
@@ -352,7 +371,7 @@ export function ExportStep({ result }: { result: DeriveResult }) {
             onClick={() =>
               download(
                 'prompts.jsonl',
-                toPromptsJsonl(result.prompts, beats, acts),
+                promptFiles(result.prompts).jsonl,
                 'application/x-ndjson;charset=utf-8',
               )
             }
@@ -379,7 +398,48 @@ export function ExportStep({ result }: { result: DeriveResult }) {
             Renamed images (zip)
           </button>
         </div>
-        <small className="dim">The project file (.hindsight) arrives with saving in M7.</small>
+        <small className="dim">
+          Save the whole project from the header (Save) to come back to it later.
+        </small>
+      </fieldset>
+
+      <fieldset>
+        <legend>Thumbnail</legend>
+        <p className="dim small">
+          The finished reveal, built from the video’s own scenes, with room for a title.
+        </p>
+        <div className="row wrap">
+          <Select
+            label="Logo"
+            value={thumbLayout}
+            options={[
+              { value: 'left', label: 'Left, title right' },
+              { value: 'right', label: 'Right, title left' },
+              { value: 'center', label: 'Centre, title below' },
+            ]}
+            onChange={setThumbLayout}
+          />
+          <label className="row field">
+            <span className="label">Title</span>
+            <input
+              type="text"
+              value={thumbTitle}
+              placeholder="Optional"
+              aria-label="Thumbnail title"
+              onChange={(e) => setThumbTitle(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn"
+            onClick={async () => {
+              const png = await thumbnailPng({ layout: thumbLayout, title: thumbTitle });
+              if (png) download('thumbnail.png', png);
+            }}
+          >
+            Thumbnail PNG (1280×720)
+          </button>
+        </div>
       </fieldset>
     </div>
   );
@@ -403,8 +463,8 @@ function ExportProgress() {
   if (status.state === 'done')
     return (
       <p role="status" data-testid="export-done">
-        Saved {status.fileName}: {status.frames} frames, {mb(status.bytes)}, in{' '}
-        {formatTime(status.seconds)}.
+        Saved {status.fileName}: {status.frames} frames, {mb(status.bytes)},{' '}
+        {status.audio ? 'with sound' : 'silent'}, in {formatTime(status.seconds)}.
       </p>
     );
   const share = status.frames ? status.frame / status.frames : 0;

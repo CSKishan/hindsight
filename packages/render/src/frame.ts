@@ -17,6 +17,7 @@ import {
 import { cueAt, type Scene, sceneFor } from './scene.ts';
 import { drawSubtitle } from './subtitles.ts';
 import { drawTile } from './tiles.ts';
+import { drawUniform } from './uniform.ts';
 import type { Assets, Derived, RenderContext, RenderProject, RenderTarget } from './types.ts';
 import { fontStack } from './util.ts';
 
@@ -44,7 +45,7 @@ export function renderFrame(
   const { settings } = project;
   const tl = derived.timeline;
   const scene = sceneFor(project, derived);
-  const cam = cameraAt(tl, t, settings);
+  const cam = withOverride(cameraAt(tl, t, settings), target.camera);
   const W = target.width;
   const H = target.height;
   const pr = target.pixelRatio ?? 1;
@@ -70,21 +71,32 @@ export function renderFrame(
   const y1 = cam.y + visH / 2 + tw;
   const mode = settings.visibility.mode;
   let drawn = 0;
-  for (const st of scene.tiles) {
-    const { tile } = st;
-    if (tile.x < x0 || tile.x > x1 || tile.y < y0 || tile.y > y1) continue;
-    const v = tileVisibility(tl, tile.id, t, mode);
-    drawTile(ctx, st, settings.look, assets.images?.get(st.beat.id), {
-      z,
-      pr,
-      alpha: v.alpha,
-      sealed: v.sealed && cam.reveal < 0.01,
-      reveal: cam.reveal,
-      wash: cam.wash,
-      quality: target.quality,
-    });
-    drawn++;
-  }
+  const drawTiles = (c: RenderContext, wash: number) => {
+    drawn = 0;
+    for (const st of scene.tiles) {
+      const { tile } = st;
+      if (tile.x < x0 || tile.x > x1 || tile.y < y0 || tile.y > y1) continue;
+      const v = tileVisibility(tl, tile.id, t, mode);
+      drawTile(c, st, settings.look, assets.images?.get(st.beat.id), {
+        z,
+        pr,
+        alpha: v.alpha,
+        sealed: v.sealed && cam.reveal < 0.01,
+        reveal: cam.reveal,
+        wash,
+        quality: target.quality,
+      });
+      drawn++;
+    }
+  };
+  const uniform =
+    settings.reveal.shape === 'uniform' &&
+    cam.reveal > 0.001 &&
+    !!derived.logo &&
+    drawUniform(ctx, derived.logo, { W, H, z, x: cam.x, y: cam.y }, cam.reveal, cam.wash, (c) =>
+      drawTiles(c, 0),
+    );
+  if (!uniform) drawTiles(ctx, cam.wash);
 
   // Screen layer.
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -105,9 +117,18 @@ export function renderFrame(
       });
     }
   }
-  drawWordmark(ctx, project, cam.wordmark, W, H);
+  if (target.wordmark !== false) drawWordmark(ctx, project, cam.wordmark, W, H);
   ctx.restore();
   return { camera: cam, drawn, cue };
+}
+
+function withOverride(cam: CameraState, o: RenderTarget['camera']): CameraState {
+  if (!o) return cam;
+  const out = { ...cam };
+  if (o.x !== undefined) out.x = o.x;
+  if (o.y !== undefined) out.y = o.y;
+  if (o.w !== undefined) out.w = o.w;
+  return out;
 }
 
 /**

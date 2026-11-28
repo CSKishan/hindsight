@@ -90,9 +90,23 @@ describe('Hindsight MCP server', () => {
       'export_files',
       'save_project',
       'open_project',
+      'check_script',
+      'list_image_styles',
+      'set_image_style',
+      'load_music',
+      'save_profile',
+      'apply_profile',
+      'export_thumbnail',
+      'show_studio',
+      'build_video',
     ])
       expect(tools).toContain(t);
-    expect((await client.listPrompts()).prompts.map((p) => p.name)).toContain('make_video');
+    const prompts = (await client.listPrompts()).prompts.map((p) => p.name);
+    for (const p of ['make_video', 'write_script', 'make_episode']) expect(prompts).toContain(p);
+    const writing = await client.readResource({ uri: 'hindsight://docs/writing' });
+    expect(String((writing.contents[0] as { text: string }).text)).toContain(
+      '# Writing for Hindsight',
+    );
     const guide = await client.readResource({ uri: 'hindsight://docs/guide' });
     expect(String((guide.contents[0] as { text: string }).text)).toContain('# User guide');
   });
@@ -154,6 +168,7 @@ describe('Hindsight MCP server', () => {
       'beats.csv',
       'mapping.csv',
       'prompts.jsonl',
+      'prompts.md',
       'prompts.txt',
       'subtitles.ass',
       'subtitles.srt',
@@ -173,6 +188,7 @@ describe('Hindsight MCP server', () => {
       ),
     );
     expect(video.frames).toBe(90);
+    expect((video as { sound?: boolean }).sound).toBe(true);
     expect(existsSync(video.saved)).toBe(true);
     expect(readFileSync(video.saved).length).toBe(video.bytes);
     expect(video.saved).toMatch(/test\.(mp4|webm)$/);
@@ -207,4 +223,101 @@ describe('Hindsight MCP server', () => {
     expect(missing.isError).toBe(true);
     expect(missing.content[0]!.text).toContain('File not found');
   }, 120_000);
+
+  it('checks scripts, switches image styles, mixes music and keeps a channel look', async () => {
+    const check = json<{ beats: number; acts: unknown[]; ok: boolean }>(
+      await call('check_script', { path: sample('demo/script.md'), target_minutes: 5 }),
+    );
+    expect(check.beats).toBe(60);
+    expect(check.acts.length).toBeGreaterThan(1);
+    const short = json<{ ok: boolean; problems: Array<{ issue: string }> }>(
+      await call('check_script', { text: 'Yes.\n\nNo.\n' }),
+    );
+    expect(short.ok).toBe(false);
+    expect(short.problems[0]?.issue).toBe('flash');
+
+    const styles = json<Array<{ id: string }>>(await call('list_image_styles'));
+    expect(styles.map((s) => s.id)).toContain('noir');
+    expect(styles).toHaveLength(11);
+    await call('set_image_style', { style: 'noir', new_seeds: true });
+    const beats = json<Array<{ prompt: string }>>(
+      await call('list_beats', { include_prompts: true }),
+    );
+    expect(beats[0]?.prompt.startsWith('High-contrast graphic novel panel')).toBe(true);
+    expect((await call('set_image_style', { style: 'nope' })).isError).toBe(true);
+
+    writeFileSync(join(work, 'music.wav'), silentWav(5));
+    expect(json(await call('load_music', { path: 'music.wav' }))).toMatchObject({
+      summary: { music: { file: 'music.wav' } },
+    });
+    await call('update_settings', {
+      settings: { reveal: { shape: 'uniform' }, audio: { musicGain: -20 } },
+    });
+
+    const prof = json<{ saved: string }>(
+      await call('save_profile', { path: 'channel.json', name: 'Test channel' }),
+    );
+    const profile = JSON.parse(readFileSync(prof.saved, 'utf8')) as {
+      settings: { reveal: Record<string, unknown>; audio: { musicGain: number } };
+    };
+    expect(profile.settings.reveal.shape).toBe('uniform');
+    expect(profile.settings.reveal).not.toHaveProperty('wordmarkText');
+    expect(profile.settings.audio.musicGain).toBe(-20);
+    await call('update_settings', { settings: { reveal: { shape: 'free' } } });
+    expect(json(await call('apply_profile', { path: 'channel.json' }))).toMatchObject({
+      summary: { revealShape: 'uniform', imageStyle: 'noir' },
+    });
+
+    const thumb = await call('export_thumbnail', { path: 'thumb.png', title: 'Gull Point' });
+    const png = Buffer.from(thumb.content.find((c) => c.type === 'image')!.data!, 'base64');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1280, 720]);
+    expect(existsSync(join(work, 'thumb.png'))).toBe(true);
+  }, 300_000);
+
+  it('builds a whole video from a recipe in one call', async () => {
+    const recipe = {
+      name: 'Recipe test',
+      profile: 'channel.json',
+      script: sample('demo/script.md'),
+      logo: sample('shapes/quadrants.png'),
+      images: sample('images/beat-names'),
+      timing: sample('demo/timings.words.json'),
+      voiceover: 'voiceover.wav',
+      image_style: 'documentary',
+      settings: { reveal: { wordmarkText: 'Gull Point' } },
+      files: { dir: 'recipe-out', include: ['subtitles.vtt', 'prompts.md'] },
+      thumbnail: { path: 'recipe-out/thumb.png', layout: 'center' },
+      video: { path: 'recipe-out/clip.mp4', start: 0, end: 2, resolution: '720p' },
+      project: 'recipe-out/clip.hindsight',
+      strict: true,
+    };
+    writeFileSync(join(work, 'recipe.json'), JSON.stringify(recipe));
+    const r = json<{ steps: string[]; warnings: string[]; outputs: Record<string, string> }>(
+      await call('build_video', { path: 'recipe.json' }, () => undefined),
+    );
+    expect(r.warnings).toEqual([]);
+    for (const k of ['video', 'thumbnail', 'project', 'subtitles.vtt', 'prompts.md'])
+      expect(existsSync(r.outputs[k] as string)).toBe(true);
+    expect(r.steps.join(' ')).toContain('with sound');
+    expect(readFileSync(r.outputs['prompts.md'] as string, 'utf8')).toContain(
+      'Cinematic documentary photograph',
+    );
+
+    // Strict stops before writing anything when the images are missing.
+    writeFileSync(
+      join(work, 'recipe-strict.json'),
+      JSON.stringify({
+        ...recipe,
+        images: undefined,
+        files: undefined,
+        thumbnail: undefined,
+        project: undefined,
+        video: { path: 'never.mp4' },
+      }),
+    );
+    const stopped = await call('build_video', { path: 'recipe-strict.json' });
+    expect(stopped.isError).toBe(true);
+    expect(stopped.content[0]!.text).toContain('Stopped before rendering');
+    expect(existsSync(join(work, 'never.mp4'))).toBe(false);
+  }, 600_000);
 });

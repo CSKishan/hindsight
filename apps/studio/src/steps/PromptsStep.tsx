@@ -1,20 +1,30 @@
-import { DEFAULT_TEMPLATE, toPromptsJsonl, toPromptsTxt } from '@hindsight/core';
+import {
+  beatSeed,
+  DEFAULT_TEMPLATE,
+  effectiveStyle,
+  filenamePrefix,
+  IMAGE_STYLES,
+} from '@hindsight/core';
 import { useState } from 'react';
 import { loadBeatSheetText, setBeatField } from '../beats-actions.ts';
 import type { DeriveResult } from '../derive.ts';
 import { download } from '../files.ts';
+import { promptFiles } from '../prompt-files.ts';
 import { DEMO_STYLE_BLOCK } from '../samples.ts';
 import { useStudio } from '../store.ts';
 
 const PLACEHOLDERS =
-  '{style} {scene} {text} {label} {act} {act_colour_hex} {act_colour_name} {number} {notes}';
+  '{style} {medium} {look} {scene} {text} {label} {act} {act_colour_hex} {act_colour_name} {number} {notes}';
 
-/** Step 2 (SPEC §5, §8.5): style block, template, per-beat preview, scenes, prompt exports. */
+/** Step 2 (SPEC §5, §8.5): image style, template, per-beat preview, scenes, prompt exports. */
 export function PromptsStep({ result }: { result: DeriveResult }) {
   const beats = useStudio((s) => s.beats);
-  const acts = useStudio((s) => s.acts);
   const styleBlock = useStudio((s) => s.styleBlock);
-  const template = useStudio((s) => s.settings.prompts.template);
+  const promptSettings = useStudio((s) => s.settings.prompts);
+  const template = promptSettings.template;
+  const eff = effectiveStyle(promptSettings, styleBlock, DEFAULT_TEMPLATE);
+  const setPrompts = (patch: Partial<typeof promptSettings>) =>
+    useStudio.getState().setSettings({ prompts: patch });
   const [beatId, setBeatId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const prompts = result.prompts;
@@ -28,39 +38,84 @@ export function PromptsStep({ result }: { result: DeriveResult }) {
     <div className="stack">
       <div className="cols two">
         <div className="stack">
-          <label className="stack-label" htmlFor="style-block">
-            <b>Style block</b>
-            <span className="dim small">One locked paragraph shared by every image.</span>
+          <label className="stack-label" htmlFor="image-style">
+            <b>Image style</b>
+            <span className="dim small">
+              The look of every image. Scenes say what each image shows, so switching the style
+              redraws the whole video in another look.
+            </span>
           </label>
-          <textarea
-            id="style-block"
-            rows={6}
-            value={styleBlock}
-            onChange={(e) => useStudio.setState({ styleBlock: e.target.value })}
-            placeholder="Mid-century flat illustration, limited palette…"
-          />
-          <div className="row">
-            <button
-              type="button"
-              className="btn small-btn"
-              onClick={() => useStudio.setState({ styleBlock: DEMO_STYLE_BLOCK })}
-            >
-              Use the sample style block
-            </button>
-            <label className="btn small-btn">
-              Load a .txt
-              <input
-                type="file"
-                accept=".txt,text/plain"
-                className="visually-hidden"
-                onChange={async (e) => {
-                  const f = e.target.files?.[0];
-                  if (f) useStudio.setState({ styleBlock: (await f.text()).trim() });
-                  e.target.value = '';
-                }}
+          <select
+            id="image-style"
+            data-testid="image-style"
+            value={eff.style ? eff.style.id : 'custom'}
+            onChange={(e) => setPrompts({ imageStyle: e.target.value })}
+          >
+            <option value="custom">My own style block</option>
+            {IMAGE_STYLES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}: {s.summary}
+              </option>
+            ))}
+          </select>
+          {eff.style ? (
+            <>
+              <div className="prompt-preview small" data-testid="style-preview">
+                {eff.style.block}
+              </div>
+              <div className="row">
+                <button
+                  type="button"
+                  className="btn small-btn"
+                  onClick={() => {
+                    useStudio.setState({ styleBlock: eff.style?.block ?? '' });
+                    setPrompts({ imageStyle: 'custom' });
+                  }}
+                >
+                  Edit a copy as my own
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <label className="stack-label" htmlFor="style-block">
+                <b>Style block</b>
+                <span className="dim small">
+                  One paragraph shared by every image. Start with the medium (“Cinematic documentary
+                  photograph…”), then the light, palette and texture.
+                </span>
+              </label>
+              <textarea
+                id="style-block"
+                rows={6}
+                value={styleBlock}
+                onChange={(e) => useStudio.setState({ styleBlock: e.target.value })}
+                placeholder="Mid-century flat illustration, limited palette…"
               />
-            </label>
-          </div>
+              <div className="row">
+                <button
+                  type="button"
+                  className="btn small-btn"
+                  onClick={() => useStudio.setState({ styleBlock: DEMO_STYLE_BLOCK })}
+                >
+                  Use the sample style block
+                </button>
+                <label className="btn small-btn">
+                  Load a .txt
+                  <input
+                    type="file"
+                    accept=".txt,text/plain"
+                    className="visually-hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (f) useStudio.setState({ styleBlock: (await f.text()).trim() });
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+            </>
+          )}
           <label className="stack-label" htmlFor="template">
             <b>Template</b>
             <span className="dim small mono">{PLACEHOLDERS}</span>
@@ -68,22 +123,38 @@ export function PromptsStep({ result }: { result: DeriveResult }) {
           <textarea
             id="template"
             rows={3}
-            value={template}
-            onChange={(e) =>
-              useStudio.getState().setSettings({ prompts: { template: e.target.value } })
-            }
+            value={eff.template}
+            onChange={(e) => setPrompts({ template: e.target.value })}
           />
+          {eff.style && template === DEFAULT_TEMPLATE && (
+            <p className="dim small">
+              Built-in styles put the medium first, then the scene, then the look: the order Krea 2
+              and similar models follow best.
+            </p>
+          )}
           {template !== DEFAULT_TEMPLATE && (
             <button
               type="button"
               className="btn small-btn"
-              onClick={() =>
-                useStudio.getState().setSettings({ prompts: { template: DEFAULT_TEMPLATE } })
-              }
+              onClick={() => setPrompts({ template: DEFAULT_TEMPLATE })}
             >
               Reset the template
             </button>
           )}
+          <div className="row wrap">
+            <span className="dim small">
+              Seeds: one per beat, the same every export
+              {promptSettings.seedSalt ? ` (set ${promptSettings.seedSalt})` : ''}.
+            </span>
+            <button
+              type="button"
+              className="btn small-btn"
+              title="Give every beat a different seed, for a fresh batch of images from the same prompts"
+              onClick={() => setPrompts({ seedSalt: (promptSettings.seedSalt + 1) % 4294967296 })}
+            >
+              New seeds
+            </button>
+          </div>
         </div>
 
         <div className="stack">
@@ -126,6 +197,10 @@ export function PromptsStep({ result }: { result: DeriveResult }) {
               <div className="prompt-preview" data-testid="prompt-preview">
                 {prompt?.prompt}
               </div>
+              <p className="dim small mono">
+                {filenamePrefix(beat.number)} · seed {beatSeed(beat.id, promptSettings.seedSalt)} ·{' '}
+                {promptSettings.width}×{promptSettings.height}
+              </p>
               {prompt?.warning && <p className="warn-text small">{prompt.warning}</p>}
             </>
           )}
@@ -154,7 +229,7 @@ export function PromptsStep({ result }: { result: DeriveResult }) {
           onClick={() =>
             download(
               'prompts.jsonl',
-              toPromptsJsonl(prompts, beats, acts),
+              promptFiles(prompts).jsonl,
               'application/x-ndjson;charset=utf-8',
             )
           }
@@ -164,7 +239,17 @@ export function PromptsStep({ result }: { result: DeriveResult }) {
         <button
           type="button"
           className="btn"
-          onClick={() => download('prompts.txt', toPromptsTxt(prompts))}
+          title="A readable brief: each beat's spoken line, scene, file name, seed and prompt"
+          onClick={() =>
+            download('prompts.md', promptFiles(prompts).md, 'text/markdown;charset=utf-8')
+          }
+        >
+          Export prompts.md
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => download('prompts.txt', promptFiles(prompts).txt)}
         >
           Export prompts.txt
         </button>

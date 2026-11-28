@@ -177,6 +177,21 @@ export function CameraStep() {
       <div className="cols">
         <fieldset>
           <legend>Reveal</legend>
+          <Select
+            label="Logo shape"
+            value={rev.shape}
+            options={[
+              { value: 'free', label: 'Free' },
+              { value: 'uniform', label: 'Uniform' },
+            ]}
+            setting="reveal.shape"
+            onChange={(v) => st.setSettings({ reveal: { shape: v } })}
+          />
+          <p className="dim small">
+            {rev.shape === 'uniform'
+              ? 'Straight rows of tiles, cut to the logo’s exact outline and colours at the reveal. Best for straight-edged logos (squares, bars, letters).'
+              : 'The tiles alone make the shape, in brick-laid rows. Suits curved logos.'}
+          </p>
           <Range
             label="Pull-back"
             value={rev.pullDuration}

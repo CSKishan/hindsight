@@ -53,12 +53,13 @@ Hover over a setting to see what it does. **Help** (in the sidebar and the heade
 
 ## Step 2: Prompts
 
-1. Write the **style block**: one paragraph that fixes the look of every image (medium, palette, lighting, framing). **Use the sample style block** shows an example.
-2. Adjust the **template** if you like. The default `{style}\n\n{scene}` puts the style block first, then the beat's scene. Placeholders are listed above the field.
-3. Pick a beat under **Preview beat**, write its **scene** (what the image shows), and watch the composed prompt update. A beat without a scene uses its spoken text, and gets flagged.
-4. Use **Prompt override** to replace the template for a single beat.
-5. Already have scenes in `beats.csv`? **Import beats.csv with scenes**: rows are matched by beat id, else by number.
-6. Export **prompts.jsonl** (for batch generation, with a `filename_prefix` such as `beat_037` per beat) or **prompts.txt**.
+1. Pick an **image style**: one of the 10 built-in styles (documentary photo, archival black and white, mid-century flat, editorial vector, clay diorama, oil painting, ligne claire comic, noir graphic novel, risograph print, paper cut-out), or **My own style block**. The built-in styles are written for Krea 2 Turbo: the medium first, then the scene, then the look. **Edit a copy as my own** turns a built-in style into your own block to adjust.
+2. With your own block, write one paragraph that fixes the look of every image: the medium first, then light, palette and texture. **Use the sample style block** shows an example.
+3. Adjust the **template** if you like. Placeholders are listed above the field; `{medium}` is the style's first sentence and `{look}` the rest.
+4. Pick a beat under **Preview beat**, write its **scene** (what the image shows), and watch the composed prompt update. Scenes say _what_ is in the picture, never _how_ it's drawn, so switching the style redraws the whole video; the [writing guide](writing.md#scenes-what-each-image-shows) has the rules. A beat without a scene uses its spoken text, and gets flagged.
+5. Use **Prompt override** to replace the template for a single beat.
+6. Already have scenes in `beats.csv`? **Import beats.csv with scenes**: rows are matched by beat id, else by number.
+7. Export **prompts.jsonl** (for batch generation: per beat a `filename_prefix` such as `beat_037`, a fixed `seed`, and the image size), **prompts.md** (a readable brief to review before generating) or **prompts.txt**. **New seeds** gives every beat a fresh seed for a new batch from the same prompts.
 
 ## Step 3: Logo
 
@@ -99,12 +100,14 @@ Hover over a setting to see what it does. **Help** (in the sidebar and the heade
 
 ## Step 6: Voiceover and timing
 
-1. **Load audio** (MP3, WAV, M4A…). It's for preview only: playback then follows the audio exactly.
+1. **Load audio** (MP3, WAV, M4A…). Playback then follows the audio exactly, and the voiceover goes into the exported video.
 2. **Load timing file:** word or character timestamps (JSON) from your voice tool or an aligner, or SRT or VTT subtitles. The [pipeline guide](pipeline.md#2-record-or-generate-the-voiceover-with-timestamps) explains how to get them.
 3. Read the report:
    - The **match rate** should be above about 90%.
    - **Unmatched passages** are listed; click one to jump to its beat.
    - Hindsight also measures the voice's real speed and offers **Use N wpm for future estimates**.
+4. **Load music** for a music bed. It loops under the voice, dips while the voice speaks (it uses the timing file to know when), and fades in at the start and out at the end.
+5. Under **Mix**, set the voice and music levels, how far the music dips under the voice, and the fades. The preview plays the same mix. Untick **Voice in the video** or **Music in the video** to leave one out of the export.
 
 Without a timing file, beats are timed from estimates (or a fixed hold, set in step 8).
 
@@ -138,6 +141,7 @@ Without a timing file, beats are timed from estimates (or a fixed hold, set in s
   - appearing on arrival;
   - sealed grey cards until visited.
 - **Reveal:**
+  - **Logo shape:** **Free** lets the tiles alone make the shape, in brick-laid rows; it suits curved logos. **Uniform** lays the tiles in straight rows and, as the camera pulls back, cuts them to the logo's exact outline and tints them with its exact colours, over the logo itself, so the end frame is the real mark. Use it for straight-edged logos (squares, bars, letters).
   - **Pull-back** and **End hold** set how long the camera takes to rise and how long the whole logo stays up.
   - **Wash** sets how strongly tiles take on the logo's colours (or the act colours).
   - **Margin** sets the space around the logo.
@@ -154,9 +158,15 @@ Without a timing file, beats are timed from estimates (or a fixed hold, set in s
 4. With **Write straight to a file as it renders** (Chrome or Edge), pick where to save, and the video streams to disk. Otherwise it's built in memory and downloaded; for long videos in that case, export in ranges.
 5. Click **Export video**. Progress shows the frame count and the time left, and **Cancel** stops cleanly.
 
-The video has no sound. Put it together with the voiceover in your editor, both starting at 0, since the timing already matches.
+The video has sound: the voiceover and the music bed from step 6, mixed as set there (AAC in MP4, 48 kHz stereo). The summary above the button says what's included.
 
 Under **Other exports**: the beat sheet, a **slot map PNG** (every tile numbered, at 4096 px), subtitles, prompts, the image mapping and the renamed images.
+
+Under **Thumbnail**: the finished reveal at 1280×720, with the logo on the left, right or centre and an optional **title** beside or below it.
+
+## Channel profiles
+
+A channel's videos should look and sound alike. **Save profile** (in the header) saves this project's look as a JSON file: camera, subtitles (including custom styles), reveal shape, image style or style block, sound mix, visibility and export settings. **Apply profile** puts it on another project. Per-video things (the wordmark text, the export range, the anchor beat, the logo's colour count) are never saved in or overwritten by a profile.
 
 ## Saving and opening projects
 
