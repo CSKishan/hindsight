@@ -106,7 +106,7 @@ async function run(job: ExportJob) {
   const output = new Output({ format, target });
   const source = new CanvasSource(canvas, {
     codec: job.codec,
-    bitrate: new Quality(job.bitrate),
+    bitrate: new Quality({ bitrate: job.bitrate }),
     keyFrameInterval: 2,
   });
   output.addVideoTrack(source, { frameRate: job.fps });
@@ -118,7 +118,7 @@ async function run(job: ExportJob) {
   if (mixer && job.audio) {
     audioSource = new AudioSampleSource({
       codec: job.audio.codec,
-      bitrate: new Quality(192_000),
+      bitrate: new Quality({ bitrate: 192_000 }),
     });
     output.addAudioTrack(audioSource);
   }

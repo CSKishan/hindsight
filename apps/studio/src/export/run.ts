@@ -78,7 +78,7 @@ export const exportWorkers = () => (worker ? 1 : 0);
 /** H.264 when the browser can encode it at this size, else VP9, else null. */
 export async function chooseCodec(size: ExportSize, bitrate: number): Promise<ExportCodec | null> {
   if (typeof VideoEncoder === 'undefined') return null;
-  const opts = { ...size, bitrate: new Quality(bitrate) };
+  const opts = { ...size, bitrate: new Quality({ bitrate }) };
   if (await canEncodeVideo('avc', opts)) return 'avc';
   if (await canEncodeVideo('vp9', opts)) return 'vp9';
   return null;
