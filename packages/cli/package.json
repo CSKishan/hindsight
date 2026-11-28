@@ -1,6 +1,6 @@
 {
   "name": "hindsight-cli",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Text-only command-line tool for the Hindsight video pipeline (beats, prompts, align, images, check).",
   "license": "MIT",
   "type": "module",

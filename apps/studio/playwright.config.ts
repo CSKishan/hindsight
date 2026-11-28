@@ -27,6 +27,16 @@ export default defineConfig({
         viewport: { width: 1280, height: 800 },
         deviceScaleFactor: 1,
         colorScheme: 'light',
+        // Keep media and timers at full speed in headless runs (the audio-sync test plays at 16×).
+        launchOptions: {
+          args: [
+            '--autoplay-policy=no-user-gesture-required',
+            '--disable-background-media-suspend',
+            '--disable-renderer-backgrounding',
+            '--disable-background-timer-throttling',
+            '--disable-backgrounding-occluded-windows',
+          ],
+        },
       },
     },
   ],

@@ -436,3 +436,45 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 - **Layout:** Video settings (aspect, resolution, frame rate, bitrate), the range and subtitle burn-in, and output (frames, length, codec, estimated size, disk or memory, progress with time left, Cancel).
 - **Secondary exports:** The beat sheet, slot map, SRT, VTT, ASS, `prompts.jsonl`, `mapping.csv` and the renamed images. The project file comes with saving in M7.
 - **Audio sync test:** Its sampling bound was loosened to 0.1 s of real time. That bound includes the test's own reading latency, which reached 55 ms while export tests ran in parallel. The one-frame check is the in-app one: every frame's time came from the audio clock, and the clock moved by 0 during a draw.
+
+## M7: Persistence, polish, release
+
+### 2026-11-28: The project file and the autosave share one format
+
+- **Decision:** `project.json` (`format: "hindsight"`, `version: 1`) holds the project. Binary files sit beside it: the script and timing file as imported, the logo, images by id (including history), the voiceover and fonts.
+  - In a `.hindsight` zip, they are entries in the zip.
+  - In the autosave, `project.json` goes in IndexedDB, and the files go in the Origin Private File System (IndexedDB where OPFS can't write).
+  - The Studio uses one snapshot and one restore for Save, Open and reload, so they can't drift apart.
+- **Derived data is not stored:** palette, layout, path, timeline and cues are recomputed from the project and its seed. That is deterministic, so a restored project renders identical frames. The e2e tests compare pixels.
+- **Migrations:** `MIGRATIONS[n]` turns version n into n + 1, and is applied step by step on open (core `project-file.ts`). Newer versions are refused ("Update the Studio"), as are files without a valid version and damaged files, each with the part that's wrong. Settings go through `parseSettings`, so keys added later get defaults.
+- **Autosave:** 1 s after the last change, ignoring playback time and other transient state. Binary files are written once per content (images by id, the logo and audio by object URL, texts by a hash), and files no longer referenced are removed.
+- **Sample URLs:** `?sample=…` neither restores nor writes the autosave, so tests and demos never overwrite a user's project.
+- **Custom styles:** a restored project's custom styles join the browser's style library. New project keeps the library.
+- **Alternatives:** Storing the derived layout and path (bigger files that can disagree with the code), or one IndexedDB store for everything (SPEC §15 prefers OPFS for files).
+
+### 2026-11-28: Confirmations and errors
+
+- **Confirmations:** New project and Open (when a project is loaded) ask in a native `<dialog>`. Re-import and Renumber all already ask in the page (M5).
+- **Errors:** Each step panel and the preview have an error boundary. It shows the message and offers Save a copy, Try again and Reload, since the project is autosaved anyway.
+- **Messages:** Restore problems (a missing file, an unreadable image) and Save and Open results show in a dismissible banner under the header.
+
+### 2026-11-28: Camera presets and tooltips
+
+- **Presets:** Calm, Default and Lively bundle the move timings, lifts, push-in, easing and `timing.maxMoveShare`. Default is the spec's defaults. The tile fill is the user's framing, so it is kept when a preset is applied and ignored when matching one. Anything else shows as Custom.
+- **Tooltips:** `SETTING_HELP` in core holds the "What it does" text from SPEC §13. Fields take a `setting` key and show the text as a tooltip (`title`).
+
+### 2026-11-28: Accessibility gate (Lighthouse, approved)
+
+- **Decision:** `pnpm a11y` serves the built Studio and runs Lighthouse's accessibility category through Playwright's Chromium on ten pages: the empty Studio and every step with the demo loaded. It fails below 90, and runs in CI after e2e.
+- **Result:** 100 on every page.
+- **Licences:** Lighthouse is a dev dependency. Its axe-core (MPL-2.0), five BlueOak-1.0.0 file utilities and a Sentry SDK (FSL-1.1-Apache-2.0, for Lighthouse's opt-in error reporting, which stays off) are build-time exceptions. **Approved by the owner on 2026-11-28.**
+- **Contrast:** The image badges were darkened to at least 6.4:1 for white text. The old green was 3.2:1, below AA for small text, on a page the audit doesn't load with images.
+
+### 2026-11-28: Release
+
+- **Version:** Every package is at 1.0.0, and the Studio shows `v1.0.0`.
+- **npm:** `hindsight-cli` is not published for v1.0.0 (owner's decision). The README says to build it from the repo.
+- **Notices:** `THIRD_PARTY_NOTICES.md` is generated at build time from `pnpm licenses list --prod` (`scripts/notices.mjs`), with each licence's text. It's in the Studio's `dist` and next to the CLI bundle. Font and Mediabunny licence files also ship separately.
+- **Reveal GIF:** `docs/reveal.gif` is rendered from the built Studio with `pnpm --filter @hindsight/studio gif`. It shows the ring sample through the pull-back and reveal at 480×270, 12 fps, with one palette. It uses gifenc (MIT, dev-only).
+- **Code of Conduct:** It summarises the Contributor Covenant 2.1, links to the full text, and gives the CC BY 4.0 attribution. Reports go through GitHub private reporting or a private message to the maintainer; there's no email address in the repo.
+- **Good first issues:** The SPEC §19 items are listed in CONTRIBUTING.md. No GitHub issues or labels were created.

@@ -1,6 +1,6 @@
 {
   "name": "@hindsight/render",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "description": "renderFrame() and the subtitle renderer on Canvas 2D / OffscreenCanvas.",
   "license": "MIT",

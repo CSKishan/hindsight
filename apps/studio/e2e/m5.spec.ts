@@ -171,7 +171,9 @@ function silentWav(seconds: number): Buffer {
 }
 
 test('the preview stays within one frame of the audio over 5 minutes', async ({ page }) => {
-  test.setTimeout(120_000);
+  // At 16× this takes about 20 s, but a busy machine (other tests encoding video in parallel)
+  // slows audio playback, so the loop waits on the audio clock rather than a sample count.
+  test.setTimeout(240_000);
   await page.goto('./?debug=1&step=voiceover&sample=quadrants&beats=demo&timing=words');
   await expect(page.getByTestId('match-rate')).toContainText('100.0%');
   await page
@@ -185,7 +187,8 @@ test('the preview stays within one frame of the audio over 5 minutes', async ({ 
   });
   await page.getByRole('button', { name: 'Play or pause' }).click();
   const samples: Array<{ t: number; audio: number }> = [];
-  for (let i = 0; i < 400; i++) {
+  const deadline = Date.now() + 200_000;
+  while (Date.now() < deadline) {
     const s = await page.evaluate(() => {
       const d = (window as unknown as { __hindsight: Debug }).__hindsight;
       const canvas = document.getElementById('viewer-canvas') as HTMLCanvasElement;

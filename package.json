@@ -1,7 +1,7 @@
 {
   "name": "hindsight-monorepo",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Turn a logo into a hidden storyboard for narrated videos.",
   "license": "MIT",
   "type": "module",

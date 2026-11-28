@@ -156,21 +156,17 @@ test('opening refuses newer or damaged files with a clear message', async ({ pag
     name: 'Future',
   };
   const zip = zipSync({ 'project.json': strToU8(JSON.stringify(project)) });
-  await page
-    .getByTestId('open-project')
-    .setInputFiles({
-      name: 'future.hindsight',
-      mimeType: 'application/zip',
-      buffer: Buffer.from(zip),
-    });
+  await page.getByTestId('open-project').setInputFiles({
+    name: 'future.hindsight',
+    mimeType: 'application/zip',
+    buffer: Buffer.from(zip),
+  });
   await expect(page.getByRole('status').filter({ hasText: 'newer Hindsight' })).toBeVisible();
-  await page
-    .getByTestId('open-project')
-    .setInputFiles({
-      name: 'junk.hindsight',
-      mimeType: 'application/zip',
-      buffer: Buffer.from('nope'),
-    });
+  await page.getByTestId('open-project').setInputFiles({
+    name: 'junk.hindsight',
+    mimeType: 'application/zip',
+    buffer: Buffer.from('nope'),
+  });
   await expect(
     page.getByRole('status').filter({ hasText: "isn't a Hindsight project" }),
   ).toBeVisible();

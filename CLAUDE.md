@@ -34,7 +34,8 @@ Node ≥ 20.19 (CI uses 22, see `.nvmrc`), pnpm 12.
 | `pnpm typecheck`                                  | `tsc` per package, plus `scripts/`                                                                                            |
 | `pnpm samples` / `pnpm samples:check`             | Regenerate the derived samples, or verify the committed ones match                                                            |
 | `pnpm licenses:check`                             | Licence allow-list gate                                                                                                       |
-| `pnpm check`                                      | Everything CI runs except e2e                                                                                                 |
+| `pnpm check`                                      | Everything CI runs except e2e and a11y                                                                                        |
+| `pnpm a11y`                                       | Lighthouse accessibility on the built Studio (every page ≥ 90); run after `pnpm build`                                        |
 | `npx hindsight --help`                            | The CLI, from the repo root, after `pnpm build`                                                                               |
 
 Running one test file: `pnpm vitest run packages/core/src/rng.test.ts`.
@@ -43,7 +44,7 @@ Running one test file: `pnpm vitest run packages/core/src/rng.test.ts`.
 
 ```
 packages/core/     @hindsight/core: pure TS, exports TS source.
-                     src/: schema, settings (Zod), rng, csv, beatsheet, prompts,
+                     src/: schema, settings (Zod), settings-help, project-file (versions, migrations), rng, csv, beatsheet, prompts,
                        pipeline (runBeats/runPrompts/runAlign/runImages/runCheck, shared by CLI and Studio)
                      src/text/ numbers, normalise · src/script/ parse, tts
                      src/beats/ ids, build, estimate, numbering, edit, reimport
@@ -52,7 +53,7 @@ packages/core/     @hindsight/core: pure TS, exports TS source.
                      src/logo/ colour (Lab), raster (RgbaImage, resize to 1024), mask, palette (seeded k-means)
                      src/layout/ fit (exact-N tiles), acts (colour regions, script cuts), refit, logo-layout
                      src/path/ plan (NN, 2-opt, jitter, pins), project-path (logo or script acts)
-                     src/camera/ easing, timeline (segments, cameraAt, continuity guard, visibility)
+                     src/camera/ easing, timeline (segments, cameraAt, continuity guard, visibility), presets
                      test/: sample-driven tests (acceptance checks live here); test/png.ts decodes PNGs for tests;
                        timing budgets use bestOf() from test/helpers.ts
                      test/__golden__/: golden camera trajectory (JSON + SVG); update with `pnpm vitest run -u`
@@ -66,15 +67,16 @@ apps/studio/       Vite + React Studio; e2e/ holds the Playwright specs (+ __scr
                        *-actions.ts (beats, images, timing), styles.ts (subtitle styles, fonts),
                        assets.ts + image-worker.ts (hash, metadata, mips off the main thread),
                        logo.ts (rasterise), live.ts + player.ts (clock, audio, redraws), components/, steps/
+                       persist/: storage.ts (IndexedDB + OPFS), project.ts (snapshot, restore, save, open, autosave),
                        export/: run.ts (codec, job, progress, cancel), worker.ts (renderFrame → Mediabunny),
                          fonts.ts (font files for the worker), slotmap.ts, inspect.ts (e2e: decode and compare)
                      URL ?sample=ring-gap-bar&beats=101&seed=11&t=reveal&debug=1 loads the ring sample;
                        ?sample=quadrants&beats=demo&timing=words&style=karaoke&aspect=9:16 the demo
-scripts/           gen-samples.ts (+ lib/: png, shapes, font, mini-script), check-licenses.ts
+scripts/           gen-samples.ts (+ lib/: png, shapes, font, mini-script), check-licenses.ts, notices.mjs
 samples/           shapes/, demo/ (script.md, timings, SRT, truth), images/ (3 naming variants), style-blocks/
-docs/              decisions.md, KICKOFF.md (later: pipeline.md, formats.md, user guide)
+docs/              decisions.md, pipeline.md, formats.md, reveal.gif (pnpm --filter @hindsight/studio gif), KICKOFF.md
 reference/         the two HTML references (never edited)
-.github/workflows/ ci.yml (lint → e2e), pages.yml (deploys the Studio to GitHub Pages)
+.github/workflows/ ci.yml (lint → e2e → a11y), pages.yml (deploys the Studio to GitHub Pages); ISSUE_TEMPLATE/
 ```
 
 ## Test approach
@@ -82,6 +84,7 @@ reference/         the two HTML references (never edited)
 - Unit tests sit next to the code (`*.test.ts`) and run with Vitest. Golden values use inline snapshots.
 - Sample-driven tests read from `samples/`. Ground truth for timing alignment is `samples/demo/truth.beats.json`, produced independently of `core`.
 - E2E tests run in `apps/studio/e2e/`, against the production build. The reveal golden (`e2e/__screenshots__/`) is one PNG for every platform; update it with `pnpm --filter @hindsight/studio exec playwright test --update-snapshots`.
+- `apps/studio/e2e/m7.spec.ts` checks persistence: reload and save/open in a fresh profile must match the snapshot and render identical frames.
 - `packages/core/test/ass-parser.ts` validates ASS output in core tests and in the e2e export test.
 - The renderer is tested in Node with a recording mock context (`packages/render/src/index.test.ts`); real pixels are checked by the e2e golden.
 

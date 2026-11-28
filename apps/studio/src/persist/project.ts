@@ -378,7 +378,9 @@ export const useSaveStatus = (() => {
     },
     subscribe(fn: () => void) {
       listeners.add(fn);
-      return () => listeners.delete(fn);
+      return () => {
+        listeners.delete(fn);
+      };
     },
   };
 })();

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildNotices } from '../../scripts/notices.mjs';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -51,9 +52,24 @@ ${readFileSync(join(mb, 'LICENSE'), 'utf8').trim()}
   };
 }
 
+/** THIRD_PARTY_NOTICES.md for everything the Studio ships (SPEC §20). */
+function notices(): Plugin {
+  return {
+    name: 'hindsight-notices',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'THIRD_PARTY_NOTICES.md',
+        source: buildNotices(fileURLToPath(new URL('../..', import.meta.url))),
+      });
+    },
+  };
+}
+
 export default defineConfig({
   base,
-  plugins: [react(), fontLicences()],
+  plugins: [react(), fontLicences(), notices()],
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
   // One page that works offline after the first load: ~180 kB gzipped is fine without splitting.
