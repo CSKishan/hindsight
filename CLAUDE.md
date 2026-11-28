@@ -98,4 +98,4 @@ reference/         the two HTML references (never edited)
 
 ## Repo
 
-- GitHub: `CSKishan/hindsight` (public). The Studio is deployed on Vercel from `main` at https://studio-pink-chi-36.vercel.app. The Vercel project's Root Directory is `apps/studio`, so `apps/studio/vercel.json` is the one that applies (the root `vercel.json` covers a project rooted at the repo). GitHub Pages is no longer used.
+- GitHub: `CSKishan/hindsight` (public). The Studio is deployed on Vercel from `main` at https://studio-hindsight.vercel.app. The Vercel project's Root Directory is `apps/studio`, so `apps/studio/vercel.json` is the one that applies (the root `vercel.json` covers a project rooted at the repo). GitHub Pages is no longer used.
