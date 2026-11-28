@@ -91,7 +91,7 @@ export const IMAGE_STYLES: readonly ImageStyle[] = [
     name: 'Paper cut-out',
     summary: 'Layered card, soft shadows',
     block:
-      'Layered paper cut-out collage made of coloured card. Crisp cut edges with soft drop shadows between layers, visible paper fibre, a muted palette of sage, terracotta, cream and charcoal, gentle directional light from the top left and shallow depth. Crafted, warm, storybook clarity.',
+      'Handmade paper-cut illustration in which every shape, the people included, is cut from flat sheets of coloured card and stacked in layers. Crisp cut edges with soft drop shadows between layers, visible paper fibre, flat colour without painted shading, a muted palette of sage, terracotta, cream and charcoal, gentle light from the top left. Crafted, warm, storybook clarity.',
   },
 ];
 

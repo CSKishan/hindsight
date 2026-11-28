@@ -36,28 +36,59 @@ export function PromptsStep({ result }: { result: DeriveResult }) {
 
   return (
     <div className="stack">
+      <fieldset className="style-gallery" data-testid="image-style">
+        <legend>Image style</legend>
+        <p className="dim small">
+          The look of every image. Each sample is the same scene (two founders in a 1990s garage)
+          with the same seed, made with Krea 2 Turbo; only the style differs. Scenes say what each
+          image shows, so switching the style redraws the whole video in another look.
+        </p>
+        <div className="style-cards" role="radiogroup" aria-label="Image style">
+          {IMAGE_STYLES.map((s) => (
+            <label
+              key={s.id}
+              className="style-card"
+              data-selected={eff.style?.id === s.id || undefined}
+            >
+              <input
+                type="radio"
+                name="image-style"
+                value={s.id}
+                className="visually-hidden"
+                checked={eff.style?.id === s.id}
+                onChange={() => setPrompts({ imageStyle: s.id })}
+              />
+              <img
+                src={`${import.meta.env.BASE_URL}styles/${s.id}.webp`}
+                alt=""
+                width={320}
+                height={180}
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="style-name">{s.name}</span>
+              <span className="dim small">{s.summary}</span>
+            </label>
+          ))}
+          <label className="style-card own" data-selected={!eff.style || undefined}>
+            <input
+              type="radio"
+              name="image-style"
+              value="custom"
+              className="visually-hidden"
+              checked={!eff.style}
+              onChange={() => setPrompts({ imageStyle: 'custom' })}
+            />
+            <span className="style-own" aria-hidden="true">
+              ✎
+            </span>
+            <span className="style-name">My own style block</span>
+            <span className="dim small">Write the look yourself</span>
+          </label>
+        </div>
+      </fieldset>
       <div className="cols two">
         <div className="stack">
-          <label className="stack-label" htmlFor="image-style">
-            <b>Image style</b>
-            <span className="dim small">
-              The look of every image. Scenes say what each image shows, so switching the style
-              redraws the whole video in another look.
-            </span>
-          </label>
-          <select
-            id="image-style"
-            data-testid="image-style"
-            value={eff.style ? eff.style.id : 'custom'}
-            onChange={(e) => setPrompts({ imageStyle: e.target.value })}
-          >
-            <option value="custom">My own style block</option>
-            {IMAGE_STYLES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}: {s.summary}
-              </option>
-            ))}
-          </select>
           {eff.style ? (
             <>
               <div className="prompt-preview small" data-testid="style-preview">

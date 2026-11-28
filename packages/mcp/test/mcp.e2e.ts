@@ -239,6 +239,10 @@ describe('Hindsight MCP server', () => {
     const styles = json<Array<{ id: string }>>(await call('list_image_styles'));
     expect(styles.map((s) => s.id)).toContain('noir');
     expect(styles).toHaveLength(11);
+    const withPreviews = await call('list_image_styles', { previews: true });
+    const pics = withPreviews.content.filter((c) => c.type === 'image');
+    expect(pics).toHaveLength(10);
+    expect(pics.every((p) => p.mimeType === 'image/webp')).toBe(true);
     await call('set_image_style', { style: 'noir', new_seeds: true });
     const beats = json<Array<{ prompt: string }>>(
       await call('list_beats', { include_prompts: true }),

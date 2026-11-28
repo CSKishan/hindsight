@@ -77,6 +77,9 @@ const parsed = Object.fromEntries(DOCS.map((d) => [d.id, parseMarkdown(d.source)
 function resolver(current: DocId): LinkResolver {
   return (href) => {
     if (/^https?:/i.test(href)) return { href, external: true };
+    // Files the Studio itself serves (e.g. the image-style samples).
+    const asset = href.match(/(?:^|\/)apps\/studio\/public\/(.+)$/);
+    if (asset) return { href: `${import.meta.env.BASE_URL}${asset[1]}`, external: false };
     if (href.startsWith('#')) return { href: helpHref(current, href.slice(1)), external: false };
     const m = href.match(/(?:^|\/)([\w-]+)\.md(?:#(.+))?$/);
     const doc = m && DOCS.find((d) => d.file === `${m[1]}.md`);

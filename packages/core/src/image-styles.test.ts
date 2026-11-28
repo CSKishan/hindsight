@@ -6,6 +6,7 @@ import {
   IMAGE_STYLES,
   splitStyleBlock,
 } from './image-styles.ts';
+import { STYLE_SAMPLE_SCENE, styleSamplePrompts } from './image-style-sample.ts';
 import {
   composeProjectPrompts,
   DEFAULT_TEMPLATE,
@@ -125,5 +126,19 @@ describe('seeds and exports', () => {
     expect(md).toContain('## The garage');
     expect(md).toContain('`beat_002`');
     expect(md).toContain('_none: the spoken text is used_');
+  });
+});
+
+describe('style samples', () => {
+  it('draws the same scene in every style, medium first', () => {
+    const samples = styleSamplePrompts();
+    expect(samples.map((s) => s.id)).toEqual(IMAGE_STYLES.map((s) => s.id));
+    for (const s of samples) {
+      const style = IMAGE_STYLES.find((x) => x.id === s.id);
+      expect(s.prompt.startsWith(splitStyleBlock(style?.block ?? '').medium)).toBe(true);
+      expect(s.prompt).toContain(STYLE_SAMPLE_SCENE);
+      // Within the length Krea 2 guides suggest.
+      expect(s.prompt.split(/\s+/).length).toBeLessThanOrEqual(170);
+    }
   });
 });

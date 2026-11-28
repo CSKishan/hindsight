@@ -228,8 +228,17 @@ function renderBlocks(blocks: Block[], resolve: LinkResolver, key: string): Reac
         );
       case 'quote':
         return <blockquote key={k}>{renderBlocks(parseBlocks(b.lines), resolve, k)}</blockquote>;
-      case 'image':
-        return null;
+      case 'image': {
+        // Only images bundled with the Studio (apps/studio/public) are shown in the app.
+        const link = resolve(b.src);
+        if (link.external) return null;
+        return (
+          <figure key={k} className="help-figure">
+            <img src={link.href} alt={b.alt} loading="lazy" decoding="async" />
+            {b.alt && <figcaption className="dim small">{b.alt}</figcaption>}
+          </figure>
+        );
+      }
       case 'table':
         return (
           <div className="help-table" key={k} tabIndex={0}>

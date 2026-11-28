@@ -94,12 +94,40 @@ Each style is written for **Krea 2 Turbo** (and works with other modern models):
 
 You can also write your own style ("custom"): start with the medium in the first sentence, then the light, palette and texture, in fewer words than a scene. In templates, `{medium}` is that first sentence and `{look}` the rest.
 
+### What each style looks like
+
+Every sample below is the same scene, drawn in each style with the same seed (20261128) by Krea 2 Turbo at 2048×1152 (8 steps, CFG 1, euler, simple scheduler). Only the style changed:
+
+> Two young founders work late in a cramped suburban garage turned office in the late 1990s. One leans over a workbench crowded with beige computer towers and tangled cables, pointing at a glowing monitor; the other stands beside him holding a coffee mug, studying a corkboard covered in pinned paper notes. A single bare bulb hangs overhead, the roll-up door is half open to a quiet street at dusk, and cardboard boxes are stacked along the walls. Seen from the doorway at eye level.
+
+The Studio shows the same samples as cards in the Prompts step, and Claude can show them with `list_image_styles` (`previews: true`).
+
+![Documentary photo (documentary)](../apps/studio/public/styles/documentary.webp)
+
+![Archival black and white (archival)](../apps/studio/public/styles/archival.webp)
+
+![Mid-century flat (mid-century)](../apps/studio/public/styles/mid-century.webp)
+
+![Editorial vector (editorial-vector)](../apps/studio/public/styles/editorial-vector.webp)
+
+![Clay diorama (clay-diorama)](../apps/studio/public/styles/clay-diorama.webp)
+
+![Oil painting (oil-painting)](../apps/studio/public/styles/oil-painting.webp)
+
+![Ligne claire comic (ligne-claire)](../apps/studio/public/styles/ligne-claire.webp)
+
+![Noir graphic novel (noir)](../apps/studio/public/styles/noir.webp)
+
+![Risograph print (risograph)](../apps/studio/public/styles/risograph.webp)
+
+![Paper cut-out (paper-cut)](../apps/studio/public/styles/paper-cut.webp)
+
 ## Generating with Krea 2 Turbo in ComfyUI
 
 Export **prompts.jsonl** (and **prompts.md**, a readable brief to review first). Each line carries `prompt`, `filename_prefix` (`beat_037`), `seed` (fixed per beat, so a re-run gives the same image), and `width`/`height` (2048×1152 by default). Suggested sampler settings for Krea 2 Turbo:
 
 - 8 steps, CFG 1.0 (not 0), no negative prompt (it has no effect at CFG 1).
-- Euler sampler with the beta scheduler; for illustration styles, a shift of about 4.
+- Euler sampler with the simple scheduler (the samples above), or beta; ComfyUI's Krea 2 Turbo template works as it is, with the text encoder (`qwen3vl_4b`, type `krea2`) and the Qwen image VAE.
 - Generate at the full 2048×1152 rather than upscaling from 1024.
 
 If an image comes out wrong on several seeds, fix the scene; if only on one, use **New seeds** (or `set_image_style` with `new_seeds`) and re-run that beat. The batch script in the [pipeline guide](pipeline.md#example-a-comfyui-batch-from-promptsjsonl) sets the prompt, seed, size and file name for each beat, so the images place themselves when you add the folder.

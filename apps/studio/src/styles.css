@@ -825,6 +825,54 @@ tr.warn-row {
   flex-direction: column;
   gap: 2px;
 }
+/* Image style gallery (Prompts step): a sample image per style, picked like a radio button. */
+.style-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+}
+.style-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.style-card img,
+.style-card .style-own {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+  margin-bottom: 4px;
+  background: var(--bg);
+}
+.style-card .style-own {
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  color: var(--muted);
+}
+.style-card:hover {
+  border-color: var(--muted);
+}
+.style-card[data-selected] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.style-card:has(input:focus-visible) {
+  outline: 2px solid var(--act4);
+  outline-offset: 2px;
+}
+.style-name {
+  font-weight: 600;
+  font-size: 13px;
+}
 .prompt-preview {
   white-space: pre-wrap;
   font-family: var(--mono);
@@ -1199,6 +1247,21 @@ details.help ul {
 .help-article h1 {
   font-size: 28px;
   margin: 0 0 12px;
+}
+.help-figure {
+  margin: 12px 0 18px;
+}
+.help-figure img {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.help-figure figcaption {
+  margin-top: 4px;
 }
 .help-article h2 {
   font-size: 20px;

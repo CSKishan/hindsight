@@ -175,6 +175,11 @@ export class StudioSession {
     return result;
   }
 
+  /** The built Studio folder (it also holds the image-style previews, styles/<id>.webp). */
+  get studioDir(): string {
+    return this.opts.studioDir;
+  }
+
   /** Before the first page: show the window from the start. */
   setHeadedOnStart(headed: boolean): void {
     this.opts.headed = headed;

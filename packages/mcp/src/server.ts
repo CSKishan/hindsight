@@ -2,7 +2,7 @@
  * The Hindsight MCP server: tools that make a logo-reveal storyboard video from Claude, from the
  * script to the MP4, plus the guides as resources and a "make a video" prompt.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkScript, IMAGE_STYLES, parseSettings } from '@hindsight/core';
@@ -241,16 +241,33 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
     {
       title: 'Image styles',
       description:
-        'The 10 built-in image styles (documentary, archival, mid-century, editorial-vector, clay-diorama, oil-painting, ligne-claire, noir, risograph, paper-cut) with their full style text, plus "custom" (the project’s own style block). Scenes stay the same when the style changes.',
+        'The 10 built-in image styles (documentary, archival, mid-century, editorial-vector, clay-diorama, oil-painting, ligne-claire, noir, risograph, paper-cut) with their full style text, plus "custom" (the project’s own style block). Scenes stay the same when the style changes. With previews: true, also returns a sample image per style (the same scene and seed in every style, made with Krea 2 Turbo) to show the user when choosing.',
+      inputSchema: { previews: z.boolean().optional() },
       annotations: { readOnlyHint: true },
     },
-    async () => {
+    tool(async ({ previews }: { previews?: boolean }) => {
+      let list: unknown;
       try {
-        return text(await studio.call('imageStyles'));
+        list = await studio.call('imageStyles');
       } catch {
-        return text(IMAGE_STYLES);
+        list = IMAGE_STYLES;
       }
-    },
+      if (!previews) return text(list);
+      const content: CallToolResult['content'] = [
+        { type: 'text', text: JSON.stringify(list, null, 2) },
+      ];
+      for (const s of IMAGE_STYLES) {
+        const file = join(studio.studioDir, 'styles', `${s.id}.webp`);
+        if (!existsSync(file)) continue;
+        content.push({ type: 'text', text: `${s.name} (${s.id}): ${s.summary}` });
+        content.push({
+          type: 'image',
+          data: readFileSync(file).toString('base64'),
+          mimeType: 'image/webp',
+        });
+      }
+      return { content };
+    }),
   );
 
   server.registerTool(

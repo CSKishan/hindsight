@@ -7,6 +7,7 @@ All notable changes to Hindsight. The format follows [Keep a Changelog](https://
 ### Added
 
 - **Sound in the video:** the voiceover and an optional **music bed** are mixed into the export (AAC, 48 kHz stereo). The music loops, dips under the voice using the timing file, and fades in and out. Levels are set under Mix in step 6, and the preview plays the same mix.
+- **Style samples:** a picture of each image style (the same scene and seed, made with Krea 2 Turbo) on picker cards in the Prompts step, in the writing guide, and from `list_image_styles` with `previews: true`.
 - **10 built-in image styles** (documentary, archival, mid-century, editorial vector, clay diorama, oil painting, ligne claire, noir, risograph, paper cut-out), written for Krea 2 Turbo: medium, then scene, then look. Switching the style redraws every prompt from the same scenes.
 - **prompts.jsonl** now carries a fixed `seed` per beat, the suggested `width` and `height` (2048×1152) and the `style`; **New seeds** changes them all. There's also a readable **prompts.md** brief.
 - **Uniform reveal:** straight rows of tiles, cut to the logo's exact outline and tinted with its exact colours as the camera pulls back, for straight-edged logos. **Free** (the original) stays the default.

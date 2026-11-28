@@ -29,6 +29,7 @@ export * from './csv.ts';
 export * from './beatsheet.ts';
 export * from './prompts.ts';
 export * from './image-styles.ts';
+export * from './image-style-sample.ts';
 export * from './audio/mix.ts';
 
 export * from './timing/parse.ts';
