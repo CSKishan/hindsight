@@ -6,7 +6,25 @@ Hindsight turns a logo into a hidden storyboard for narrated videos. Each beat o
 
 ![The camera pulls back from the last scenes to reveal that the tiles form the logo](docs/reveal.gif)
 
-**Open the Studio: https://cskishan.github.io/hindsight/** It runs entirely in your browser. There are no accounts, no servers and no tracking, and your files never leave your machine.
+You can use Hindsight three ways:
+
+- **The Studio**, a web app: hosted on Vercel (see [Deploying](#deploying)), or run locally with `pnpm dev`.
+- **Claude**, through the [MCP server](#make-videos-from-claude-mcp): ask for a video in plain words.
+- **The command-line tool**, for the text steps.
+
+Everything runs on your machine or in your browser. There are no accounts and no tracking, and your files go nowhere.
+
+## Documentation
+
+| Guide                                      | Read it for                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| [User guide](docs/guide.md)                | How to use the Studio, step by step: every control, shortcut, saving, exporting, troubleshooting       |
+| [Using Hindsight from Claude](docs/mcp.md) | Setting up the MCP server in Claude Desktop or Claude Code, the tools, and example requests            |
+| [The pipeline](docs/pipeline.md)           | From script to MP4 with your voice and image tools (with a ComfyUI batch script and timing-tool notes) |
+| [File formats](docs/formats.md)            | `script.md`, `beats.csv`, prompts, timing files, subtitles, `.hindsight` projects                      |
+| [Decisions](docs/decisions.md)             | Why things work the way they do                                                                        |
+
+The Studio also has a **How to use this step** panel on every step, and a **Guide** link in the header.
 
 ## What you need
 
@@ -34,7 +52,23 @@ The Studio walks you through nine steps:
 
 Your project autosaves in the browser. **Save** downloads a `.hindsight` file you can open anywhere.
 
-The full walkthrough, including a ComfyUI batch script and notes on timing tools, is in [`docs/pipeline.md`](docs/pipeline.md). Every file format is described in [`docs/formats.md`](docs/formats.md).
+## Make videos from Claude (MCP)
+
+Hindsight includes a local MCP server. With it, Claude can:
+
+- load your script and logo;
+- write scenes and prompts;
+- place your images and sync to the voiceover;
+- choose the look, show you frames, and render the MP4.
+
+It runs the real Studio in a headless Chrome or Edge on your computer.
+
+```sh
+pnpm install && pnpm build
+claude mcp add hindsight -- node /path/to/hindsight/packages/mcp/dist/hindsight-mcp.js   # Claude Code
+```
+
+For Claude Desktop, the tool list and example requests, see [docs/mcp.md](docs/mcp.md).
 
 ## The command-line tool
 
@@ -66,6 +100,22 @@ pnpm test                # unit tests
 
 For the end-to-end tests, run `pnpm --filter @hindsight/studio exec playwright install chromium` once, then `pnpm e2e`. To run everything CI runs except e2e, use `pnpm check`. [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rest.
 
+## Deploying
+
+The Studio is a static site. `vercel.json` configures Vercel to build it from this repository:
+
+- install with `pnpm install --frozen-lockfile`;
+- build with `pnpm --filter @hindsight/studio build`;
+- serve `apps/studio/dist`, with long-term caching for hashed assets.
+
+To deploy your own copy:
+
+1. Import the repository in Vercel. Leave the framework preset at "Other"; `vercel.json` sets the rest.
+2. Use Node 22 or later (Project Settings → General → Node.js Version).
+3. Add the environment variable `ENABLE_EXPERIMENTAL_COREPACK=1`, so Vercel uses the pnpm version pinned in `package.json`.
+
+Any static host works the same way: run `pnpm --filter @hindsight/studio build` and serve `apps/studio/dist`. To serve it from a sub-path, set `HINDSIGHT_BASE=/sub/path/` when building.
+
 ## What's in this repo
 
 | Path              | What it is                                                                                         |
@@ -73,9 +123,10 @@ For the end-to-end tests, run `pnpm --filter @hindsight/studio exec playwright i
 | `packages/core`   | Pure TypeScript core with no DOM: script, beats, timing, subtitles, layout, path, camera, projects |
 | `packages/render` | The frame renderer shared by preview and export                                                    |
 | `packages/cli`    | The `hindsight` command-line tool                                                                  |
+| `packages/mcp`    | The MCP server for Claude (`hindsight-mcp`)                                                        |
 | `apps/studio`     | The Studio web app                                                                                 |
 | `samples/`        | Generic shapes, a demo script with timings and subtitles, and placeholder images                   |
-| `docs/`           | The pipeline guide, file formats, and the decisions made while building                            |
+| `docs/`           | The user guide, MCP guide, pipeline guide, file formats, and the decisions made while building     |
 | `SPEC.md`         | The build spec for v1                                                                              |
 | `reference/`      | The camera mockup and the subtitle presets reference that the Studio was built from                |
 

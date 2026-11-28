@@ -6,7 +6,7 @@ import { buildNotices } from '../../scripts/notices.mjs';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
-// GitHub Pages serves the Studio from /<repo>/; CI sets HINDSIGHT_BASE=/hindsight/.
+// Served from the site root (Vercel). HINDSIGHT_BASE overrides it for hosting under a sub-path.
 const base = process.env.HINDSIGHT_BASE ?? '/';
 
 const FONT_PACKAGES = [

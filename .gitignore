@@ -11,3 +11,6 @@ Thumbs.db
 .env
 .env.*
 .claude/settings.local.json
+
+# The Studio copied into the MCP package at build time
+packages/mcp/studio/

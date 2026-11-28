@@ -478,3 +478,28 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 - **Reveal GIF:** `docs/reveal.gif` is rendered from the built Studio with `pnpm --filter @hindsight/studio gif`. It shows the ring sample through the pull-back and reveal at 480×270, 12 fps, with one palette. It uses gifenc (MIT, dev-only).
 - **Code of Conduct:** It summarises the Contributor Covenant 2.1, links to the full text, and gives the CC BY 4.0 attribution. Reports go through GitHub private reporting or a private message to the maintainer; there's no email address in the repo.
 - **Good first issues:** The SPEC §19 items are listed in CONTRIBUTING.md. No GitHub issues or labels were created.
+
+## After v1.0.0
+
+### 2026-11-28: Vercel instead of GitHub Pages
+
+- **Decision:** The GitHub Pages workflow and site are removed, at the owner's request. `vercel.json` builds the Studio with pnpm and serves `apps/studio/dist`, with immutable caching for hashed assets. The Vite base path defaults to `/`; `HINDSIGHT_BASE` remains for hosting under a sub-path.
+- **Reason:** The owner deploys on Vercel. GitHub Pages also needed Actions, which the account's billing lock blocks.
+
+### 2026-11-28: User guide and in-app help
+
+- **Decision:** `docs/guide.md` explains the Studio step by step: every control, saving, shortcuts and troubleshooting. Each step panel opens with a collapsible "How to use this step" (`apps/studio/src/help.ts`) that links to the matching section of the guide, and the header has a Guide link.
+- **Alternatives:** Rendering the guide inside the Studio would need a Markdown renderer dependency for little gain.
+
+### 2026-11-28: MCP server drives the real Studio
+
+- **Decision:** `packages/mcp` (`hindsight-mcp`) is a stdio MCP server. It serves the built Studio on 127.0.0.1 and drives it in a headless Chrome or Edge (playwright-core, Apache-2.0) through an automation API that `?automation=1` switches on (`apps/studio/src/automation.ts`).
+  - Files go to the page through a hidden file input (Playwright `setInputFiles`), so images and audio never pass through JSON.
+  - Videos and projects come back through the browser's download event.
+- **Reason:** Previews and videos then come from exactly the renderer, fonts and WebCodecs encoder the Studio uses. Rendering in Node would need a native canvas and an encoder (ffmpeg or similar), and would drift from the web app. The CLI stays text-only.
+- **Tools:** 22 tools covering the whole pipeline: project, script and beats, style block, logo, images, timing and voiceover, camera, settings, subtitle styles, fonts, preview frames (returned as images Claude can see), slot map, text exports, video rendering (with MCP progress notifications) and save and open. There is also a `make_video` prompt, and the guides as resources.
+- **Safety:** Relative paths resolve against `HINDSIGHT_WORKDIR` (by default the server's working folder). Inputs must exist. Outputs refuse existing files unless `overwrite: true`, and refuse any file the session has read, which keeps "never modify user files in place".
+- **Browser:** It tries `HINDSIGHT_BROWSER`, then installed Chrome, then Edge, then Playwright's Chromium, and gives a clear message if none starts. Automation mode never reads or writes the browser autosave.
+- **Servers rule:** CLAUDE.md said "no servers". That still holds for network services. The MCP server is a local process the user's own Claude client starts, and its only listener is the Studio's own page on 127.0.0.1. It's the owner's explicit request.
+- **Dependencies:** `@modelcontextprotocol/sdk` (MIT) and `playwright-core` (Apache-2.0); all 360 packages pass the licence check. The MCP bundle ships `THIRD_PARTY_NOTICES.md`.
+- **Tests:** `packages/mcp/test/mcp.e2e.ts` starts the built server through the MCP SDK's stdio client and makes a video from the samples. The steps are: script, style block, logo, 60 images placed by embedded prompt, timing (100% match), voiceover, Lively camera, Karaoke, wordmark, a rejected invalid setting, the reveal preview, all text exports, a 3 s 720p render (90 frames, with progress), save, new and open. It also checks the overwrite and input protections. CI runs it after the a11y gate.

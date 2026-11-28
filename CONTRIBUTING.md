@@ -58,4 +58,4 @@ These are planned for after v1 (SPEC §19). They are good places to start; open 
 
 ## Releases
 
-Hindsight uses semantic versioning. Changes go in [`CHANGELOG.md`](CHANGELOG.md). Pushing to `main` deploys the Studio to GitHub Pages. A `v*` tag marks a release.
+Hindsight uses semantic versioning. Changes go in [`CHANGELOG.md`](CHANGELOG.md). Vercel deploys the Studio from `main` (see `vercel.json`). A `v*` tag marks a release.

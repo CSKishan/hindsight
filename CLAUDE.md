@@ -17,7 +17,7 @@ Working notes for Claude Code on this repo.
 - Record judgement calls in `docs/decisions.md` (date, decision, reason, alternatives).
 - Add a dependency only if it's MIT, Apache-2.0, BSD or ISC. Ask first for anything else. `pnpm licenses:check` enforces this; build-time exceptions are listed in `scripts/check-licenses.ts`.
 - Never modify user files in place. The CLI writes copies, and the Studio downloads new files.
-- Don't add AI generation, accounts, servers or telemetry.
+- Don't add AI generation, accounts, network servers or telemetry. The one exception is the local MCP server (`packages/mcp`): stdio only, plus a static file server on 127.0.0.1 for the Studio's own page.
 
 ## Commands
 
@@ -37,6 +37,7 @@ Node ≥ 20.19 (CI uses 22, see `.nvmrc`), pnpm 12.
 | `pnpm check`                                      | Everything CI runs except e2e and a11y                                                                                        |
 | `pnpm a11y`                                       | Lighthouse accessibility on the built Studio (every page ≥ 90); run after `pnpm build`                                        |
 | `npx hindsight --help`                            | The CLI, from the repo root, after `pnpm build`                                                                               |
+| `pnpm --filter hindsight-mcp test:e2e`            | The MCP server end to end through a real MCP client (after `pnpm build`; needs Chrome, Edge or Playwright Chromium)           |
 
 Running one test file: `pnpm vitest run packages/core/src/rng.test.ts`.
 
@@ -62,11 +63,16 @@ packages/render/   @hindsight/render: renderFrame() on Canvas 2D / OffscreenCanv
                        director (renderDirector, hit testing), scene (per-Derived lookups), mips
 packages/cli/      hindsight-cli: bin "hindsight", bundled with esbuild (build.mjs) to dist/hindsight.js.
                      src/commands.ts holds the 5 commands; src/io.ts refuses to overwrite inputs
+packages/mcp/      hindsight-mcp: MCP server for Claude, bundled by build.mjs to dist/hindsight-mcp.js (+ studio/, dist/docs/).
+                     src/: server.ts (tools, resources, make_video prompt), studio.ts (static server + headless
+                       Chrome/Edge driving the Studio), paths.ts (inputs must exist, outputs never overwrite);
+                       test/mcp.e2e.ts drives it through a real MCP client
 apps/studio/       Vite + React Studio; e2e/ holds the Playwright specs (+ __screenshots__/ golden)
                      src/: derive.ts (memoised pipeline, no DOM), store.ts (zustand project state),
                        *-actions.ts (beats, images, timing), styles.ts (subtitle styles, fonts),
                        assets.ts + image-worker.ts (hash, metadata, mips off the main thread),
-                       logo.ts (rasterise), live.ts + player.ts (clock, audio, redraws), components/, steps/
+                       logo.ts (rasterise), live.ts + player.ts (clock, audio, redraws), components/, steps/,
+                       help.ts (in-app step help), automation.ts (?automation=1 API used by the MCP server)
                        persist/: storage.ts (IndexedDB + OPFS), project.ts (snapshot, restore, save, open, autosave),
                        export/: run.ts (codec, job, progress, cancel), worker.ts (renderFrame → Mediabunny),
                          fonts.ts (font files for the worker), slotmap.ts, inspect.ts (e2e: decode and compare)
@@ -74,9 +80,10 @@ apps/studio/       Vite + React Studio; e2e/ holds the Playwright specs (+ __scr
                        ?sample=quadrants&beats=demo&timing=words&style=karaoke&aspect=9:16 the demo
 scripts/           gen-samples.ts (+ lib/: png, shapes, font, mini-script), check-licenses.ts, notices.mjs
 samples/           shapes/, demo/ (script.md, timings, SRT, truth), images/ (3 naming variants), style-blocks/
-docs/              decisions.md, pipeline.md, formats.md, reveal.gif (pnpm --filter @hindsight/studio gif), KICKOFF.md
+docs/              guide.md (user guide), mcp.md, pipeline.md, formats.md, decisions.md, reveal.gif
+                     (pnpm --filter @hindsight/studio gif), KICKOFF.md
 reference/         the two HTML references (never edited)
-.github/workflows/ ci.yml (lint → e2e → a11y), pages.yml (deploys the Studio to GitHub Pages); ISSUE_TEMPLATE/
+.github/workflows/ ci.yml (lint → e2e → a11y → MCP e2e); ISSUE_TEMPLATE/. The Studio deploys on Vercel (vercel.json).
 ```
 
 ## Test approach
@@ -90,4 +97,4 @@ reference/         the two HTML references (never edited)
 
 ## Repo
 
-- GitHub: `CSKishan/hindsight` (public). Studio: https://cskishan.github.io/hindsight/
+- GitHub: `CSKishan/hindsight` (public). The Studio is deployed on Vercel from `main` (`vercel.json`); GitHub Pages is no longer used.

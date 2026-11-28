@@ -8,6 +8,7 @@ import { Controls } from './components/Controls.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { ProjectBar } from './components/ProjectBar.tsx';
 import { restoreAutosave, snapshot, startAutosave } from './persist/project.ts';
+import { AUTOMATION_INPUT_ID, installAutomation } from './automation.ts';
 import { Director } from './components/Director.tsx';
 import { NowPanel, Transport } from './components/Transport.tsx';
 import { Viewer } from './components/Viewer.tsx';
@@ -25,6 +26,7 @@ import { PromptsStep } from './steps/PromptsStep.tsx';
 import { ScriptStep } from './steps/ScriptStep.tsx';
 import { SubtitlesStep } from './steps/SubtitlesStep.tsx';
 import { VoiceoverStep } from './steps/VoiceoverStep.tsx';
+import { GUIDE_URL, STEP_HELP } from './help.ts';
 import { CURRENT_MILESTONE, STEPS } from './steps.ts';
 import { type StepId, useStudio } from './store.ts';
 import { activeStyle, ensureStyleFonts, persistStyles, selectStyle } from './styles.ts';
@@ -97,6 +99,8 @@ function useKeyboard() {
 }
 
 let booted = false;
+const automationMode =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('automation') === '1';
 let pendingT: string | null = null;
 
 /**
@@ -119,7 +123,9 @@ function useBoot(result: DeriveResult, onMessages: (m: string[]) => void) {
       selectStyle(aspect === '9:16' ? '9:16' : '16:9', style);
     if (q.get('safe') === '1') useStudio.setState({ showSafeArea: true });
     const sample = q.get('sample');
-    if (!sample) {
+    const automation = q.get('automation') === '1';
+    if (automation) installAutomation();
+    if (!sample && !automation) {
       // The autosave belongs to the user's own project; sample URLs neither read nor write it.
       void restoreAutosave().then((problems) => {
         if (problems?.length) onMessages(problems);
@@ -304,6 +310,9 @@ export function App() {
           <h1>Hindsight Studio</h1>
         </div>
         <ProjectBar onMessages={setMessages} />
+        <a className="guide-link" href={GUIDE_URL} target="_blank" rel="noreferrer">
+          Guide
+        </a>
         <span className="version mono">v{VERSION}</span>
       </header>
       {messages.length > 0 && (
@@ -347,6 +356,7 @@ export function App() {
                   <span className="chip mono">arrives in {active.milestone}</span>
                 )}
               </div>
+              <StepHelp id={active.id} />
               <ErrorBoundary label={`the ${active.title} step`}>
                 <StepPanel id={active.id} summary={active.summary} result={result} />
               </ErrorBoundary>
@@ -384,6 +394,16 @@ export function App() {
           )}
         </main>
       </div>
+      {automationMode && (
+        <input
+          type="file"
+          multiple
+          id={AUTOMATION_INPUT_ID}
+          className="visually-hidden"
+          aria-hidden="true"
+          tabIndex={-1}
+        />
+      )}
       <footer className="foot dim">
         Fonts: DM Sans, Inter, Montserrat, Bebas Neue, Archivo Black, Lora and IBM Plex Mono, SIL
         Open Font License 1.1 (
@@ -391,6 +411,23 @@ export function App() {
         servers, no tracking: everything stays in this browser.
       </footer>
     </div>
+  );
+}
+
+function StepHelp({ id }: { id: StepId }) {
+  const help = STEP_HELP[id];
+  return (
+    <details className="help">
+      <summary>How to use this step</summary>
+      <ul>
+        {help.points.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+      <a href={`${GUIDE_URL}#${help.anchor}`} target="_blank" rel="noreferrer">
+        Read more in the user guide
+      </a>
+    </details>
   );
 }
 

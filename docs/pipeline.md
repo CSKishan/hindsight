@@ -8,7 +8,7 @@ script.md ─► beats ─► tts.txt ─► voice tool ─► voiceover + times
               └─► scenes ─► prompts.jsonl ─► image generator ─► images ─┘
 ```
 
-Everything below can be done in the Studio (https://cskishan.github.io/hindsight/) or, for the text steps, with the `hindsight` CLI.
+Everything below can be done in the Studio, with the `hindsight` CLI for the text steps, or from Claude through the [MCP server](mcp.md).
 
 ## 1. Write the script
 

@@ -287,7 +287,7 @@ test('style editor changes show live; a custom style saves, reloads and exports'
 }) => {
   await page.goto('./?debug=1&step=subtitles&sample=quadrants&beats=demo&timing=words&t=2.2');
   const before = await drawnFrame(page, 2.2);
-  await page.getByText('Style editor').click();
+  await page.getByText('Style editor', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Case' }).selectOption('upper');
   await expect(page.getByTestId('active-style')).toHaveText('Custom (based on Clean pill)');
   await expect.poll(async () => (await drawnFrame(page, 2.2)).equals(before)).toBe(false);

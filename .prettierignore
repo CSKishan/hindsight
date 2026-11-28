@@ -8,3 +8,4 @@ docs/KICKOFF.md
 test-results/
 playwright-report/
 **/__golden__/
+packages/mcp/studio/

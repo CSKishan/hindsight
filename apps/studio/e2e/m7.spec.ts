@@ -71,7 +71,7 @@ async function buildProject(page: Page) {
     .setInputFiles({ name: 'voiceover.wav', mimeType: 'audio/wav', buffer: silentWav(20) });
   await expect(page.getByTestId('audio-name')).toContainText('voiceover.wav');
   await step(page, 'Subtitles');
-  await page.getByText('Style editor').click();
+  await page.getByText('Style editor', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Case' }).selectOption('upper');
   await page.getByLabel('Style name').fill('Loud pill');
   await step(page, 'Camera and reveal');

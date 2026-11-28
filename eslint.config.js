@@ -31,6 +31,7 @@ const browserOnly = [
 export default tseslint.config(
   {
     ignores: [
+      'packages/mcp/studio/**',
       '**/dist/**',
       '**/coverage/**',
       '**/node_modules/**',

@@ -1085,3 +1085,22 @@ dialog.confirm p {
 .error-card {
   border-color: #b3261e;
 }
+
+details.help {
+  font-size: 13.5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--bg);
+}
+details.help summary {
+  font-weight: 600;
+}
+details.help ul {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+.guide-link {
+  font-size: 13px;
+  color: var(--ink);
+}

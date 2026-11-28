@@ -8,4 +8,4 @@ Please report it privately using GitHub's private vulnerability reporting: this 
 
 ## Supported versions
 
-Only the latest release receives security fixes. The Studio at https://cskishan.github.io/hindsight/ always runs the latest `main`.
+Only the latest release receives security fixes. The hosted Studio (on Vercel) always runs the latest `main`.

@@ -1,0 +1,33 @@
+{
+  "name": "hindsight-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP server for Hindsight: make logo-reveal storyboard videos from Claude.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "hindsight-mcp": "./dist/hindsight-mcp.js"
+  },
+  "files": [
+    "dist",
+    "studio"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "playwright-core": "^1.65.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@hindsight/core": "workspace:*",
+    "@hindsight/studio": "workspace:*",
+    "esbuild": "^0.28.2"
+  }
+}

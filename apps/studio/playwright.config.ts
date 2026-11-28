@@ -40,7 +40,7 @@ export default defineConfig({
       },
     },
   ],
-  // E2E runs against the production build, the same thing GitHub Pages serves.
+  // E2E runs against the production build, the same thing Vercel serves.
   webServer: {
     command: 'pnpm exec vite build && pnpm exec vite preview',
     url: `http://localhost:${port}/`,

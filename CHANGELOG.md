@@ -2,6 +2,18 @@
 
 All notable changes to Hindsight. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **MCP server** (`packages/mcp`, `hindsight-mcp`): make videos from Claude Desktop, Claude Code or any MCP client. It has 22 tools (script to rendered MP4, frame previews as images, save and open), a `make_video` prompt, and the guides as resources. It renders with the real Studio in a headless Chrome or Edge, entirely on your computer.
+- **User guide** (`docs/guide.md`), **MCP guide** (`docs/mcp.md`), a "How to use this step" panel on every step, and a Guide link in the Studio header.
+- **`vercel.json`** for deploying the Studio on Vercel.
+
+### Removed
+
+- GitHub Pages deployment (the workflow and the site). The Studio deploys on Vercel.
+
 ## [1.0.0] - 2026-11-28
 
 The first release: the Studio on GitHub Pages, and the CLI built from source.
