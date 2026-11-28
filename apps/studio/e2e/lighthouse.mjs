@@ -24,6 +24,8 @@ const PAGES = [
   `/?${sample}&step=subtitles`,
   `/?${sample}&step=camera`,
   `/?${sample}&step=export`,
+  '/#help/guide',
+  '/#help/mcp',
 ];
 
 const server = await preview({

@@ -24,7 +24,7 @@ Everything runs on your machine or in your browser. There are no accounts and no
 | [File formats](docs/formats.md)            | `script.md`, `beats.csv`, prompts, timing files, subtitles, `.hindsight` projects                      |
 | [Decisions](docs/decisions.md)             | Why things work the way they do                                                                        |
 
-The Studio also has a **How to use this step** panel on every step, and a **Guide** link in the header.
+All of these guides are also in the Studio itself. Open **Help** in the sidebar or the header for a searchable copy, and every step has a **How to use this step** panel that links to its section.
 
 ## What you need
 

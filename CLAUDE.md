@@ -72,7 +72,8 @@ apps/studio/       Vite + React Studio; e2e/ holds the Playwright specs (+ __scr
                        *-actions.ts (beats, images, timing), styles.ts (subtitle styles, fonts),
                        assets.ts + image-worker.ts (hash, metadata, mips off the main thread),
                        logo.ts (rasterise), live.ts + player.ts (clock, audio, redraws), components/, steps/,
-                       help.ts (in-app step help), automation.ts (?automation=1 API used by the MCP server)
+                       help.ts (in-app step help), help/ (Help page: bundled docs/*.md, Markdown renderer, #help routes),
+                       automation.ts (?automation=1 API used by the MCP server); public/logo.svg (logo and favicon)
                        persist/: storage.ts (IndexedDB + OPFS), project.ts (snapshot, restore, save, open, autosave),
                        export/: run.ts (codec, job, progress, cancel), worker.ts (renderFrame → Mediabunny),
                          fonts.ts (font files for the worker), slotmap.ts, inspect.ts (e2e: decode and compare)

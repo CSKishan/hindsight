@@ -36,7 +36,7 @@ Your work saves itself in this browser. To keep a copy or move it to another com
 - **Director's view:** the whole board. Tiles are coloured by act and pale until visited. The travelled path is solid and the path ahead dashed, and the black rectangle is the camera. Click a tile to jump to its beat. Drag a tile onto another to swap them.
 - **Preview controls:** how unreached tiles look, the tile fill, and Jump to (Opening, Nudge, Glide, Act change, Pull-back, Reveal).
 
-Hover over a setting to see what it does.
+Hover over a setting to see what it does. **Help** (in the sidebar and the header) opens these guides inside the Studio, with search. Each step's **How to use this step** panel links to its section here.
 
 ## Step 1: Script
 

@@ -83,16 +83,10 @@ h2 {
   gap: 10px;
 }
 .brand-mark {
-  width: 22px;
-  height: 12.4px;
-  border-radius: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--act1) 0 25%,
-    var(--act2) 0 50%,
-    var(--act3) 0 75%,
-    var(--act4) 0
-  );
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: block;
 }
 .tagline {
   margin: 0;
@@ -1103,4 +1097,198 @@ details.help ul {
 .guide-link {
   font-size: 13px;
   color: var(--ink);
+}
+
+/* Help section */
+.help-step {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 8px 8px;
+  padding-top: 12px;
+  text-decoration: none;
+}
+.step.help-step[aria-current='page'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.guide-link[aria-current='page'] {
+  font-weight: 700;
+}
+.help-page {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .help-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.help-nav {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  gap: 10px;
+}
+.help-nav .back {
+  align-self: flex-start;
+  text-decoration: none;
+}
+.help-search input {
+  width: 100%;
+}
+.help-results ul,
+.help-docs,
+.help-toc {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.help-results li {
+  padding: 3px 0;
+  font-size: 13px;
+}
+.help-docs li a {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 13.5px;
+}
+.help-docs li a:hover {
+  background: var(--bg);
+}
+.help-docs li a[aria-current='page'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.help-docs li a[aria-current='page'] .dim {
+  color: #c9d1dd;
+}
+.help-toc-title {
+  margin-top: 6px;
+}
+.help-toc li a {
+  display: block;
+  padding: 3px 9px;
+  font-size: 13px;
+  color: var(--ink);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+}
+.help-toc li.sub a {
+  padding-left: 22px;
+  color: var(--muted);
+}
+.help-toc li a:hover,
+.help-toc li a[aria-current='location'] {
+  border-left-color: var(--ink);
+}
+.help-article {
+  padding: 24px 32px 32px;
+  font-size: 15px;
+  line-height: 1.6;
+  max-width: 920px;
+  display: block;
+}
+.help-article h1 {
+  font-size: 28px;
+  margin: 0 0 12px;
+}
+.help-article h2 {
+  font-size: 20px;
+  letter-spacing: 0;
+  text-transform: none;
+  margin: 32px 0 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.help-article h3 {
+  font-size: 16px;
+  margin: 22px 0 8px;
+}
+.help-article h1,
+.help-article h2,
+.help-article h3,
+.help-article h4 {
+  scroll-margin-top: 12px;
+}
+.help-article :is(h1, h2, h3, h4):focus {
+  outline: none;
+}
+.help-article p,
+.help-article ul,
+.help-article ol {
+  margin: 0 0 12px;
+}
+.help-article li > ul,
+.help-article li > ol {
+  margin: 4px 0;
+}
+.help-article li {
+  margin: 3px 0;
+}
+.help-article code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.help-article pre {
+  background: #151a22;
+  color: #e8ecf2;
+  padding: 12px 14px;
+  border-radius: 8px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.help-article pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.help-article blockquote {
+  margin: 0 0 12px;
+  padding: 6px 14px;
+  border-left: 3px solid var(--act2);
+  background: var(--bg);
+  border-radius: 0 8px 8px 0;
+}
+.help-article a {
+  color: #1d5fc4; /* ≥ 4.5:1 on the card and on code backgrounds */
+}
+@media (prefers-color-scheme: dark) {
+  .help-article a {
+    color: #8ab4f8;
+  }
+}
+.help-table {
+  overflow-x: auto;
+  margin: 0 0 14px;
+}
+.help-table table {
+  border-collapse: collapse;
+  font-size: 14px;
+  width: 100%;
+}
+.help-table th,
+.help-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.help-table th {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.help-source {
+  margin-top: 28px;
 }

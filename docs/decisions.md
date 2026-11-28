@@ -503,3 +503,15 @@ Judgement calls made while building Hindsight. Newest milestone last. Each entry
 - **Servers rule:** CLAUDE.md said "no servers". That still holds for network services. The MCP server is a local process the user's own Claude client starts, and its only listener is the Studio's own page on 127.0.0.1. It's the owner's explicit request.
 - **Dependencies:** `@modelcontextprotocol/sdk` (MIT) and `playwright-core` (Apache-2.0); all 360 packages pass the licence check. The MCP bundle ships `THIRD_PARTY_NOTICES.md`.
 - **Tests:** `packages/mcp/test/mcp.e2e.ts` starts the built server through the MCP SDK's stdio client and makes a video from the samples. The steps are: script, style block, logo, 60 images placed by embedded prompt, timing (100% match), voiceover, Lively camera, Karaoke, wordmark, a rejected invalid setting, the reveal preview, all text exports, a 3 s 720p render (90 frames, with progress), save, new and open. It also checks the overwrite and input protections. CI runs it after the a11y gate.
+
+### 2026-11-28: A real logo
+
+- **Decision:** The header mark was a strip of red, yellow, green and blue, with a plain dark rectangle as the favicon. Both are replaced by one mark: an "H" built from six brick-laid tiles, with a seventh, amber tile lit in the middle, the camera's current scene, on an ink rounded square (`apps/studio/public/logo.svg`, inline in the header).
+- **Reason:** The stripe didn't read as a logo at 22 px, and its four colours echoed a well-known brand. The new mark says what Hindsight does (tiles that form a shape) and stays legible from 256 px down to a 16 px favicon, on light and dark backgrounds.
+
+### 2026-11-28: Help section in the Studio
+
+- **Decision:** **Help** (in the sidebar and the header) opens the repository's guides (`docs/guide.md`, `mcp.md`, `pipeline.md`, `formats.md`) inside the Studio. They're bundled with `?raw` and rendered by a small in-house Markdown renderer (`apps/studio/src/help/markdown.tsx`) that outputs React elements, never raw HTML. The page has a table of contents and a search across all four guides.
+- **Routes:** Hashes (`#help/guide/step-5-images`), so sections can be linked and Back and Forward work. Links between guides stay in the app; other repository links open on GitHub. Each step's "How to use this step" links to its section. Keyboard shortcuts pause while Help is open.
+- **Reason:** One source of truth: the guides on GitHub and in the app are the same files, so they can't drift. A Markdown library would be a dependency for a few hundred lines of known content.
+- **Accessibility:** Lighthouse covers `#help/guide` and `#help/mcp` too, and both score 100. Links in the guides use #1d5fc4 (6:1 on white); the act blue was 4:1.

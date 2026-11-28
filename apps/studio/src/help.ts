@@ -1,7 +1,5 @@
-/** In-app help for each step: a short how-to, with a link to the full guide (docs/guide.md). */
+/** In-app help for each step: a short how-to, with a link to its section of the Help page. */
 import type { StepId } from './store.ts';
-
-export const GUIDE_URL = 'https://github.com/CSKishan/hindsight/blob/main/docs/guide.md';
 
 export const STEP_HELP: Record<StepId, { anchor: string; points: string[] }> = {
   script: {

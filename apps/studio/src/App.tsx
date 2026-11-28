@@ -26,7 +26,8 @@ import { PromptsStep } from './steps/PromptsStep.tsx';
 import { ScriptStep } from './steps/ScriptStep.tsx';
 import { SubtitlesStep } from './steps/SubtitlesStep.tsx';
 import { VoiceoverStep } from './steps/VoiceoverStep.tsx';
-import { GUIDE_URL, STEP_HELP } from './help.ts';
+import { STEP_HELP } from './help.ts';
+import { HelpPage, helpHref, parseHelpHash } from './help/HelpPage.tsx';
 import { CURRENT_MILESTONE, STEPS } from './steps.ts';
 import { type StepId, useStudio } from './store.ts';
 import { activeStyle, ensureStyleFonts, persistStyles, selectStyle } from './styles.ts';
@@ -70,6 +71,7 @@ function useKeyboard() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
+      if (location.hash.startsWith('#help')) return; // reading the help
       if (el?.closest('input, textarea, select, [contenteditable="true"]')) return;
       if (e.key === ' ' && el?.closest('button, summary, a')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -278,6 +280,17 @@ function useStyleFonts() {
   }, [aspect, subtitles, custom]);
 }
 
+/** The Help section's route, from the URL hash (#help/…), kept in sync with Back and Forward. */
+function useHelpRoute() {
+  const [hash, setHash] = useState(() => location.hash);
+  useEffect(() => {
+    const on = () => setHash(location.hash);
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return parseHelpHash(hash);
+}
+
 export function App() {
   const step = useStudio((s) => s.step);
   const setStep = useStudio((s) => s.setStep);
@@ -298,6 +311,7 @@ export function App() {
   useBoot(result, setMessages);
   useStyleFonts();
 
+  const helpRoute = useHelpRoute();
   const stepIndex = STEPS.findIndex((s) => s.id === step);
   const active = STEPS[stepIndex] ?? STEPS[0];
   const showStage = stepIndex >= 2;
@@ -306,12 +320,12 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true" />
+          <BrandMark />
           <h1>Hindsight Studio</h1>
         </div>
         <ProjectBar onMessages={setMessages} />
-        <a className="guide-link" href={GUIDE_URL} target="_blank" rel="noreferrer">
-          Guide
+        <a className="guide-link" href={helpHref()} aria-current={helpRoute ? 'page' : undefined}>
+          Help
         </a>
         <span className="version mono">v{VERSION}</span>
       </header>
@@ -336,8 +350,15 @@ export function App() {
                 <button
                   type="button"
                   className="step"
-                  aria-current={s.id === step ? 'step' : undefined}
-                  onClick={() => setStep(s.id)}
+                  aria-current={!helpRoute && s.id === step ? 'step' : undefined}
+                  onClick={() => {
+                    setStep(s.id);
+                    if (helpRoute) {
+                      // Leave the Help page (a new history entry, so Back returns to it).
+                      history.pushState(null, '', location.pathname + location.search);
+                      window.dispatchEvent(new HashChangeEvent('hashchange'));
+                    }
+                  }}
                 >
                   <span className="step-num mono">{i + 1}</span>
                   <span className="step-title">{s.title}</span>
@@ -345,10 +366,21 @@ export function App() {
               </li>
             ))}
           </ol>
+          <a
+            className="step help-step"
+            href={helpHref()}
+            aria-current={helpRoute ? 'page' : undefined}
+          >
+            <span className="step-num mono" aria-hidden="true">
+              ?
+            </span>
+            <span className="step-title">Help</span>
+          </a>
         </nav>
 
         <main className="main">
-          {active && (
+          {helpRoute && <HelpPage route={helpRoute} />}
+          {!helpRoute && active && (
             <section className="card panel" aria-labelledby="panel-title">
               <div className="cardhead">
                 <h2 id="panel-title">{active.title}</h2>
@@ -363,7 +395,7 @@ export function App() {
             </section>
           )}
 
-          {showStage && (
+          {!helpRoute && showStage && (
             <ErrorBoundary label="the preview">
               <div className="stage">
                 <section className="card" aria-label="Viewer">
@@ -414,6 +446,24 @@ export function App() {
   );
 }
 
+/** The Hindsight mark: an "H" of brick-laid tiles, with the camera's tile lit (public/logo.svg). */
+function BrandMark() {
+  return (
+    <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect width="32" height="32" rx="7" fill="#151a22" />
+      <g fill="#fafbfc">
+        <rect x="5" y="6.5" width="6.5" height="5" rx="1.3" />
+        <rect x="20.5" y="6.5" width="6.5" height="5" rx="1.3" />
+        <rect x="5" y="13.5" width="6.5" height="5" rx="1.3" />
+        <rect x="20.5" y="13.5" width="6.5" height="5" rx="1.3" />
+        <rect x="5" y="20.5" width="6.5" height="5" rx="1.3" />
+        <rect x="20.5" y="20.5" width="6.5" height="5" rx="1.3" />
+      </g>
+      <rect x="12.75" y="13.5" width="6.5" height="5" rx="1.3" fill="#f0b429" />
+    </svg>
+  );
+}
+
 function StepHelp({ id }: { id: StepId }) {
   const help = STEP_HELP[id];
   return (
@@ -424,9 +474,7 @@ function StepHelp({ id }: { id: StepId }) {
           <li key={p}>{p}</li>
         ))}
       </ul>
-      <a href={`${GUIDE_URL}#${help.anchor}`} target="_blank" rel="noreferrer">
-        Read more in the user guide
-      </a>
+      <a href={helpHref('guide', help.anchor)}>Read more in Help</a>
     </details>
   );
 }
