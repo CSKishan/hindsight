@@ -34,6 +34,15 @@ describe('end card timing', () => {
       reveal: { endCardText: 'To be continued…', endCardCue: 'Part' },
     }).reveal;
     expect(endCardStart(cues, p, tl)).toBeCloseTo(35.3, 6);
+    // Speech-to-text often writes numbers as digits.
+    const digits = [
+      cue(35, [
+        ['in', 35],
+        ['part', 35.3],
+        ['2.', 35.7],
+      ]),
+    ];
+    expect(endCardStart(digits, r, tl)).toBeCloseTo(35.7, 6);
   });
   it('comes in when the voice ends without a cue, and never without text', () => {
     const r = parseSettings({ reveal: { endCardText: 'To be continued…' } }).reveal;

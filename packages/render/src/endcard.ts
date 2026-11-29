@@ -7,7 +7,24 @@ import type { Settings, SubtitleCue, Timeline } from '@hindsight/core';
 import type { RenderContext } from './types.ts';
 import { fontStack } from './util.ts';
 
-const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const NUMBERS = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+];
+/** Lower case, letters and digits only, and a numeral as its word ("2" and "Two" match). */
+const norm = (w: string) => {
+  const s = w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return /^\d+$/.test(s) && Number(s) <= 10 ? (NUMBERS[Number(s)] as string) : s;
+};
 
 /** When the card comes in: the last time the cue word is spoken, or when the voice ends. */
 export function endCardStart(

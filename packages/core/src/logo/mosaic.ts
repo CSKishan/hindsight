@@ -125,3 +125,22 @@ export function planMosaic(
     }
   return { cellW, cellH, cols, rows, cells };
 }
+
+/** The bounding box of the logo's inside pixels, in board units (null when empty). */
+export function artBounds(
+  art: LogoArt,
+): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < art.height; y++)
+    for (let x = 0; x < art.width; x++)
+      if ((art.data[(y * art.width + x) * 4 + 3] as number) > 127) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+  return maxX < 0 ? null : { minX, minY, maxX: maxX + 1, maxY: maxY + 1 };
+}
