@@ -75,6 +75,8 @@ export interface Timeline {
   pitchX: number;
   peek: Peek | null;
   issues: TimelineIssue[];
+  /** reveal.ending 'freeze': no pull-back; the last beat holds and darkens to the end. */
+  freeze?: boolean;
 }
 
 export interface TimelineInput {
@@ -266,6 +268,39 @@ export function buildTimeline(input: TimelineInput): Timeline {
     }
   }
   const final = finalFrame(layout.bounds, settings, aspect);
+  const tileArrival = new Map<number, number>();
+  path.order.forEach((id, k) => tileArrival.set(id, Math.min(arrivals[k] as number, pullStart)));
+
+  if (settings.reveal.ending === 'freeze') {
+    // No pull-back: the last beat keeps pushing in slowly while the end card plays.
+    const end = pullStart + settings.reveal.freezeHold;
+    segments.push({
+      kind: 'hold',
+      t0: pullStart,
+      t1: end,
+      from: at(visited - 1, wPushed),
+      to: at(visited - 1, wPushed * 0.93),
+      dip: 1,
+      beat: visited - 1,
+    });
+    return {
+      segments,
+      arrivals,
+      tileArrival,
+      pullStart: end,
+      pullEnd: end,
+      duration: end,
+      w0,
+      final,
+      aspect,
+      anchored,
+      pitchX: unit,
+      peek: null,
+      issues,
+      freeze: true,
+    };
+  }
+
   const lastTile = tileAt(visited - 1);
   // The pull-back keeps its configured length unless continuity needs longer (very large boards).
   const pullDur = Math.max(
@@ -298,9 +333,6 @@ export function buildTimeline(input: TimelineInput): Timeline {
     dip: 1,
     beat: visited - 1,
   });
-
-  const tileArrival = new Map<number, number>();
-  path.order.forEach((id, k) => tileArrival.set(id, Math.min(arrivals[k] as number, pullStart)));
 
   const peek = settings.reveal.peek
     ? planPeek(segments, pullStart, final, unit, settings, beats, issues)
@@ -424,6 +456,8 @@ export interface CameraState extends Cam {
   wordmark: number;
   /** Subtitle opacity, 0–1. */
   subtitles: number;
+  /** Darkening of the picture, 0–1 (the freeze ending). */
+  darken: number;
 }
 
 /** Index of the segment containing t (binary search on t0). */
@@ -487,10 +521,43 @@ export function cameraAt(tl: Timeline, t: number, settings: Settings): CameraSta
     ({ x, y, w } = peekCam({ x, y, w }, tl.final, pk.amount * p));
     wash = 0.5 * ws * p;
   }
+  if (tl.freeze) {
+    // The freeze hold is the last segment; darken over its second half.
+    const hold = tl.segments.at(-1) as Segment;
+    const span2 = hold.t1 - hold.t0;
+    const darken = span2 > 0 ? 0.45 * smoothstep(clamp((time - hold.t0) / span2, 0, 1)) : 0;
+    return {
+      x,
+      y,
+      w,
+      kind: s.kind,
+      segment: i,
+      u,
+      beat,
+      reveal: 0,
+      wash: 0,
+      wordmark: 0,
+      subtitles: 1,
+      darken,
+    };
+  }
   const wordmark = clamp((time - (tl.pullEnd - 0.4)) / 1.2, 0, 1);
   const subtitles = tl.anchored ? 1 : 1 - clamp((time - tl.pullStart) / 0.3, 0, 1);
 
-  return { x, y, w, kind: s.kind, segment: i, u, beat, reveal, wash, wordmark, subtitles };
+  return {
+    x,
+    y,
+    w,
+    kind: s.kind,
+    segment: i,
+    u,
+    beat,
+    reveal,
+    wash,
+    wordmark,
+    subtitles,
+    darken: 0,
+  };
 }
 
 /** Visibility of a not-yet-reached tile (SPEC §11): alpha and whether it's a sealed card. */

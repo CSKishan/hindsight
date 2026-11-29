@@ -143,7 +143,8 @@ Without a timing file, beats are timed from estimates (or a fixed hold, set in s
   - appearing on arrival;
   - sealed grey cards until visited.
 - **Reveal:**
-  - **Logo shape:** **Free** lets the tiles alone make the shape, in brick-laid rows; it suits curved logos. **Uniform** lays the tiles in straight rows and, as the camera pulls back, cuts them to the logo's exact outline and tints them with its exact colours, over the logo itself, so the end frame is the real mark. Use it for straight-edged logos (squares, bars, letters).
+  - **Logo shape:** **Free** lets the tiles alone make the shape, in brick-laid rows; it suits curved logos. **Uniform** lays the tiles in straight rows and, as the camera pulls back, cuts them to the logo's exact outline and tints them with its exact colours, over the logo itself, so the end frame is the real mark. Use it for straight-edged logos (squares, bars, letters). **Mosaic** shatters the tiles into small cells of the story's images at the pull-back, cut to the exact logo; it reads sharply with few tiles (Shorts). Mosaic cells sets how many.
+  - **Ending:** **Logo reveal**, or **Freeze** (no pull-back: the last beat holds and darkens, for a Part I). **End card** shows text such as "To be continued…" with a red brush arrow, from the moment the **Cue word** is spoken (or when the voice ends).
   - **Pull-back** and **End hold** set how long the camera takes to rise and how long the whole logo stays up.
   - **Wash** sets how strongly tiles take on the logo's colours (or the act colours).
   - **Margin** sets the space around the logo.

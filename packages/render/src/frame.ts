@@ -17,7 +17,9 @@ import {
 import { cueAt, type Scene, sceneFor } from './scene.ts';
 import { drawSubtitle } from './subtitles.ts';
 import { drawTile } from './tiles.ts';
+import { drawMosaic } from './mosaic.ts';
 import { drawUniform } from './uniform.ts';
+import { drawEndCard, endCardStart } from './endcard.ts';
 import type { Assets, Derived, RenderContext, RenderProject, RenderTarget } from './types.ts';
 import { fontStack } from './util.ts';
 
@@ -71,7 +73,7 @@ export function renderFrame(
   const y1 = cam.y + visH / 2 + tw;
   const mode = settings.visibility.mode;
   let drawn = 0;
-  const drawTiles = (c: RenderContext, wash: number) => {
+  const drawTiles = (c: RenderContext, wash: number, alphaScale = 1) => {
     drawn = 0;
     for (const st of scene.tiles) {
       const { tile } = st;
@@ -80,7 +82,7 @@ export function renderFrame(
       drawTile(c, st, settings.look, assets.images?.get(st.beat.id), {
         z,
         pr,
-        alpha: v.alpha,
+        alpha: v.alpha * alphaScale,
         sealed: v.sealed && cam.reveal < 0.01,
         reveal: cam.reveal,
         wash,
@@ -89,18 +91,47 @@ export function renderFrame(
       drawn++;
     }
   };
+  const pull =
+    tl.freeze || t <= tl.pullStart
+      ? 0
+      : Math.min(1, (t - tl.pullStart) / Math.max(1e-6, tl.pullEnd - tl.pullStart));
+  const mosaic =
+    settings.reveal.shape === 'mosaic' &&
+    pull > 0 &&
+    !!derived.logo &&
+    drawMosaic(
+      ctx,
+      derived.logo,
+      scene.tiles,
+      assets.images,
+      { W, H, z, x: cam.x, y: cam.y },
+      {
+        pull,
+        reveal: cam.reveal,
+        wash: cam.wash,
+        cells: settings.reveal.mosaicCells,
+        outside: settings.reveal.mosaicOutside || settings.look.boardColour,
+        quality: target.quality,
+        base: (c, a) => drawTiles(c, 0, a),
+      },
+    );
   const uniform =
-    settings.reveal.shape === 'uniform' &&
+    !mosaic &&
+    (settings.reveal.shape === 'uniform' || settings.reveal.shape === 'mosaic') &&
     cam.reveal > 0.001 &&
     !!derived.logo &&
     drawUniform(ctx, derived.logo, { W, H, z, x: cam.x, y: cam.y }, cam.reveal, cam.wash, (c) =>
       drawTiles(c, 0),
     );
-  if (!uniform) drawTiles(ctx, cam.wash);
+  if (!uniform && !mosaic) drawTiles(ctx, cam.wash);
 
   // Screen layer.
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
+  if (cam.darken > 0) {
+    ctx.fillStyle = `rgba(0,0,0,${cam.darken})`;
+    ctx.fillRect(0, 0, W, H);
+  }
   let cue = -1;
   if (target.subtitles && cam.subtitles > 0) {
     const style = subtitleStyle(project, tl.aspect);
@@ -118,6 +149,8 @@ export function renderFrame(
     }
   }
   if (target.wordmark !== false) drawWordmark(ctx, project, cam.wordmark, W, H);
+  const cardAt = endCardStart(derived.cues, settings.reveal, tl);
+  if (t >= cardAt) drawEndCard(ctx, settings.reveal, W, H, t - cardAt);
   ctx.restore();
   return { camera: cam, drawn, cue };
 }

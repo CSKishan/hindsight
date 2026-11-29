@@ -12,6 +12,7 @@ import {
   type Beat,
   buildTimeline,
   chunkSubtitles,
+  artBounds,
   buildLogoArt,
   type ComposedPrompt,
   composeProjectPrompts,
@@ -92,7 +93,7 @@ export const stageLogoArt = memo((analysis: LogoAnalysis): LogoArt =>
 /** Uniform lays tiles in straight rows (no brick offset), so edges line up with straight logos. */
 const layoutFor = memo(
   (layout: Settings['layout'], shape: Settings['reveal']['shape']): Settings['layout'] =>
-    shape === 'uniform' && layout.brickOffset !== 0 ? { ...layout, brickOffset: 0 } : layout,
+    shape !== 'free' && layout.brickOffset !== 0 ? { ...layout, brickOffset: 0 } : layout,
 );
 
 export const stageAnalysis = memo(
@@ -178,6 +179,22 @@ export const stageTimed = memo(
     return withTimes(beats, { timing } as Settings, timingMode);
   },
 );
+
+/** The mosaic reveal frames the logo itself (it can reach past the tiles when there are few). */
+const stageMosaicLayout = memo((layout: FitResult, art: LogoArt): FitResult => {
+  const b = artBounds(art);
+  if (!b) return layout;
+  const l = layout.bounds;
+  return {
+    ...layout,
+    bounds: {
+      minX: Math.min(l.minX, b.minX),
+      minY: Math.min(l.minY, b.minY),
+      maxX: Math.max(l.maxX, b.maxX),
+      maxY: Math.max(l.maxY, b.maxY),
+    },
+  };
+});
 
 /** The timeline for the path, with each beat's time taken from the timed beats by id. */
 export const stageTimeline = memo(
@@ -321,7 +338,15 @@ export function derive(input: DeriveInput): DeriveResult {
     input.actColours,
   );
   if (!out.path.ok) return fail(out.path);
-  out.timeline = stageTimeline(out.path.value, out.layout.value, timed, s, aspect);
+  out.timeline = stageTimeline(
+    out.path.value,
+    s.reveal.shape === 'mosaic'
+      ? stageMosaicLayout(out.layout.value, stageLogoArt(out.analysis.value))
+      : out.layout.value,
+    timed,
+    s,
+    aspect,
+  );
   if (!out.timeline.ok) return fail(out.timeline);
   out.derived = stageDerived(
     out.layout.value,

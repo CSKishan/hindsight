@@ -542,3 +542,23 @@ describe('mid-video peek (SPEC §11 item 3)', () => {
     expect(end.wash).toBe(0);
   });
 });
+
+describe('freeze ending (a Part I that ends on a cliffhanger)', () => {
+  it('has no pull-back: the last beat holds, pushes in and darkens', () => {
+    const S = parseSettings({ reveal: { ending: 'freeze', freezeHold: 3 } });
+    const { tl } = timeline('quadrants', [5, 5], S);
+    expect(tl.freeze).toBe(true);
+    expect(tl.segments.some((s) => s.kind === 'pullback' || s.kind === 'reveal')).toBe(false);
+    const last = tl.segments.at(-1)!;
+    expect(last.kind).toBe('hold');
+    expect(last.t1 - last.t0).toBeCloseTo(3, 6);
+    expect(tl.duration).toBeCloseTo(last.t1, 6);
+    const end = cameraAt(tl, tl.duration, S);
+    expect(end.reveal).toBe(0);
+    expect(end.wordmark).toBe(0);
+    expect(end.subtitles).toBe(1);
+    expect(end.darken).toBeGreaterThan(0.4);
+    expect(end.w).toBeLessThan(cameraAt(tl, last.t0, S).w);
+    expect(cameraAt(tl, last.t0 - 0.5, S).darken).toBe(0);
+  });
+});

@@ -120,7 +120,28 @@ export const RevealSettings = z
      * uniform: straight rows, and at the reveal the tiles are cut to the logo's exact outline and
      * take its exact colours, so the logo reads as the real mark.
      */
-    shape: z.enum(['free', 'uniform']).default('free'),
+    shape: z.enum(['free', 'uniform', 'mosaic']).default('free'),
+    /**
+     * mosaic: at the reveal every tile shatters into small cells, each showing one of the story's
+     * images, tinted with the logo inside it and faded to `mosaicOutside` outside it. The logo
+     * reads sharply whatever the tile count (Shorts have few tiles).
+     */
+    mosaicCells: num(220, 40, 800),
+    /** Colour outside the logo in the mosaic; empty uses the board colour. */
+    mosaicOutside: z.string().default(''),
+    /**
+     * reveal: the camera pulls back to the logo. freeze: no pull-back; the last beat holds with a
+     * slow push and a darken for `freezeHold` seconds (a Part I that ends on a cliffhanger).
+     */
+    ending: z.enum(['reveal', 'freeze']).default('reveal'),
+    freezeHold: num(3, 0, 15),
+    /** End card text ("To be continued…"); empty shows no card. */
+    endCardText: z.string().default(''),
+    /** The spoken word that brings the card in (its last occurrence); empty: when the voice ends. */
+    endCardCue: z.string().default(''),
+    endCardColour: z.string().default('#F4EFE6'),
+    endCardAccent: z.string().default('#C8102E'),
+    endCardFont: z.string().default('DM Sans'),
   })
   .prefault({});
 
