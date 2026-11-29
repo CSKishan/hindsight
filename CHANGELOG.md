@@ -6,6 +6,8 @@ All notable changes to Hindsight. The format follows [Keep a Changelog](https://
 
 ### Added
 
+- **Mosaic reveal** (`reveal.shape: "mosaic"`): at the pull-back the tiles shatter into small cells (`reveal.mosaicCells`, default 220), each crossfading to one of the story's images, then cut to the logo's exact outline and tinted, with `reveal.mosaicOutside` around it. The logo reads sharply however few tiles there are, which suits Shorts.
+- **Freeze ending and end card:** `reveal.ending: "freeze"` ends on the last beat with a slow push and a darken, and no pull-back (for a Part I). `reveal.endCardText` (for example "To be continued…") draws a brush-style card with a red arrow from the moment `reveal.endCardCue` is spoken, or when the voice ends. Both are under Ending in step 5.
 - **Sound in the video:** the voiceover and an optional **music bed** are mixed into the export (AAC, 48 kHz stereo). The music loops, dips under the voice using the timing file, and fades in and out. Levels are set under Mix in step 6, and the preview plays the same mix.
 - **Scene check:** every beat's scene is checked for detail (35–90 words) and the scene rules (no style words, negatives, readable text, names or near-copies), in the Prompts step and with the MCP tool `check_scenes`.
 - **Style samples:** a picture of each image style (the same scene and seed, made with Krea 2 Turbo) on picker cards in the Prompts step, in the writing guide, and from `list_image_styles` with `previews: true`. **View** (or a double-click) opens a sample at full size (2048×1152), with ← and → to compare styles and **Use this style**.

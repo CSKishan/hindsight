@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { decodePng } from '../../core/test/png.ts';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const sample = (p: string) => join(root, 'samples', p);
@@ -237,6 +238,60 @@ describe('Hindsight MCP server', () => {
     expect(missing.isError).toBe(true);
     expect(missing.content[0]!.text).toContain('File not found');
   }, 120_000);
+
+  it('ends a Short with a mosaic reveal, or a freeze and a To be continued card', async () => {
+    const framePng = async (time: number | 'end') => {
+      const f = await call('preview_frame', { time, width: 270, subtitles: false });
+      const img = f.content.find((c) => c.type === 'image')!;
+      return decodePng(Buffer.from(img.data!, 'base64'));
+    };
+    const px = (im: { width: number; data: Uint8ClampedArray }, x: number, y: number) => {
+      const o = (y * im.width + x) * 4;
+      return [im.data[o]!, im.data[o + 1]!, im.data[o + 2]!];
+    };
+    await call('update_settings', {
+      settings: {
+        export: { aspect: '9:16' },
+        reveal: { shape: 'mosaic', mosaicOutside: '#0d0d0f', mosaicCells: 200 },
+      },
+    });
+    const mosaic = await framePng('end');
+    // Outside the logo is the outside colour; the logo itself is drawn over it.
+    expect(px(mosaic, 2, 2)).toEqual([13, 13, 15]);
+    let lit = 0;
+    for (let i = 0; i < mosaic.data.length; i += 4)
+      if (mosaic.data[i]! + mosaic.data[i + 1]! + mosaic.data[i + 2]! > 120) lit++;
+    expect(lit / (mosaic.width * mosaic.height)).toBeGreaterThan(0.1);
+
+    const st = json<{ summary?: unknown; video: { seconds: number } }>(
+      await call('update_settings', {
+        settings: {
+          reveal: { ending: 'freeze', freezeHold: 3, endCardText: 'To be continued…' },
+        },
+      }),
+    );
+    const end = await framePng('end');
+    // The red arrow of the card, in the middle of the frame.
+    let red = 0;
+    for (let i = 0; i < end.data.length; i += 4)
+      if (end.data[i]! > 150 && end.data[i + 1]! < 60 && end.data[i + 2]! < 80) red++;
+    expect(red / (end.width * end.height)).toBeGreaterThan(0.03);
+    const clip = json<{ frames: number }>(
+      await call('render_video', {
+        path: 'end-card.mp4',
+        start: st.video.seconds - 2,
+        end: st.video.seconds,
+        resolution: '720p',
+      }),
+    );
+    expect(clip.frames).toBe(60);
+    await call('update_settings', {
+      settings: {
+        export: { aspect: '16:9' },
+        reveal: { shape: 'free', ending: 'reveal', endCardText: '' },
+      },
+    });
+  }, 240_000);
 
   it('checks scripts, switches image styles, mixes music and keeps a channel look', async () => {
     const check = json<{ beats: number; acts: unknown[]; ok: boolean }>(

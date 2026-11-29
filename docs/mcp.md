@@ -75,7 +75,7 @@ A typical session:
 3. `export_files`: `prompts.jsonl` for ComfyUI (prompt, file name, seed and size per beat), `prompts.md` to review, `tts.txt` for the voice.
 4. You generate the voice and the images; [the pipeline guide](pipeline.md#4-generate-the-images) has a ComfyUI script.
 5. `set_logo`, `add_images` (images named `beat_037…` place themselves), `load_voiceover`, `load_timing` (Claude reports the match rate), `load_music`.
-6. `update_settings`: the wordmark, and `reveal.shape` **uniform** for a straight-edged logo. `show_studio` opens the Studio in a window so you can watch and adjust.
+6. `update_settings`: the wordmark, and `reveal.shape` **uniform** for a straight-edged logo. For a Short, `reveal.shape` **mosaic** keeps the logo sharp with few tiles; a two-part Short ends Part I with `reveal.ending` **freeze** and `reveal.endCardText` "To be continued…" (`reveal.endCardCue`: the spoken word that brings it in). `show_studio` opens the Studio in a window so you can watch and adjust.
 7. `preview_frame` at a few moments and `"reveal"`, then `render_video` (a short test range first). The MP4 includes the voice and the music.
 8. `export_thumbnail`, `export_files` (`subtitles.vtt` for YouTube) and `save_project`.
 

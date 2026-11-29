@@ -183,15 +183,30 @@ export function CameraStep() {
             options={[
               { value: 'free', label: 'Free' },
               { value: 'uniform', label: 'Uniform' },
+              { value: 'mosaic', label: 'Mosaic' },
             ]}
             setting="reveal.shape"
             onChange={(v) => st.setSettings({ reveal: { shape: v } })}
           />
           <p className="dim small">
-            {rev.shape === 'uniform'
-              ? 'Straight rows of tiles, cut to the logo’s exact outline and colours at the reveal. Best for straight-edged logos (squares, bars, letters).'
-              : 'The tiles alone make the shape, in brick-laid rows. Suits curved logos.'}
+            {rev.shape === 'mosaic'
+              ? 'At the reveal the tiles shatter into small cells of the story’s images, cut to the logo’s exact outline. Reads sharply with few tiles (Shorts).'
+              : rev.shape === 'uniform'
+                ? 'Straight rows of tiles, cut to the logo’s exact outline and colours at the reveal. Best for straight-edged logos (squares, bars, letters).'
+                : 'The tiles alone make the shape, in brick-laid rows. Suits curved logos.'}
           </p>
+          {rev.shape === 'mosaic' && (
+            <Range
+              label="Mosaic cells"
+              value={rev.mosaicCells}
+              min={40}
+              max={800}
+              step={10}
+              format={(v) => String(v)}
+              setting="reveal.mosaicCells"
+              onChange={(v) => st.setSettings({ reveal: { mosaicCells: v } })}
+            />
+          )}
           <Range
             label="Pull-back"
             value={rev.pullDuration}
@@ -275,6 +290,60 @@ export function CameraStep() {
             setting="reveal.wordmarkWeight"
             onChange={(v) => st.setSettings({ reveal: { wordmarkWeight: Number(v) } })}
           />
+        </fieldset>
+        <fieldset>
+          <legend>Ending</legend>
+          <Select
+            label="Ending"
+            value={rev.ending}
+            options={[
+              { value: 'reveal', label: 'Logo reveal' },
+              { value: 'freeze', label: 'Freeze (to be continued)' },
+            ]}
+            setting="reveal.ending"
+            onChange={(v) => st.setSettings({ reveal: { ending: v } })}
+          />
+          {rev.ending === 'freeze' && (
+            <Range
+              label="Freeze hold"
+              value={rev.freezeHold}
+              min={0}
+              max={15}
+              step={0.5}
+              format={seconds}
+              setting="reveal.freezeHold"
+              onChange={(v) => st.setSettings({ reveal: { freezeHold: v } })}
+            />
+          )}
+          <label className="row field">
+            <span className="label">End card</span>
+            <input
+              type="text"
+              value={rev.endCardText}
+              placeholder="Empty hides it"
+              aria-label="End card text"
+              onChange={(e) => st.setSettings({ reveal: { endCardText: e.target.value } })}
+            />
+          </label>
+          <label className="row field">
+            <span className="label">Cue word</span>
+            <input
+              type="text"
+              value={rev.endCardCue}
+              placeholder="When the voice ends"
+              aria-label="End card cue word"
+              onChange={(e) => st.setSettings({ reveal: { endCardCue: e.target.value } })}
+            />
+          </label>
+          <label className="row field">
+            <span className="label">Arrow</span>
+            <input
+              type="color"
+              value={rev.endCardAccent}
+              aria-label="End card arrow colour"
+              onChange={(e) => st.setSettings({ reveal: { endCardAccent: e.target.value } })}
+            />
+          </label>
         </fieldset>
         <fieldset>
           <legend>Peek and timing</legend>

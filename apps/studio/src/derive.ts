@@ -92,7 +92,7 @@ export const stageLogoArt = memo((analysis: LogoAnalysis): LogoArt =>
 /** Uniform lays tiles in straight rows (no brick offset), so edges line up with straight logos. */
 const layoutFor = memo(
   (layout: Settings['layout'], shape: Settings['reveal']['shape']): Settings['layout'] =>
-    shape === 'uniform' && layout.brickOffset !== 0 ? { ...layout, brickOffset: 0 } : layout,
+    shape !== 'free' && layout.brickOffset !== 0 ? { ...layout, brickOffset: 0 } : layout,
 );
 
 export const stageAnalysis = memo(
