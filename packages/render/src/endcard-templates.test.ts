@@ -95,29 +95,35 @@ describe('end-card templates', () => {
           }
     });
 
-  it('places bottom-right inside the safe area, above the subtitle band', () => {
+  it('places bottom-right in the corner, above the subtitle band while subtitles show', () => {
     for (const [W, H] of [
       [1080, 1920],
       [1920, 1080],
     ] as const) {
-      const m = mock();
       const reveal = parseSettings({
         reveal: { endCardText: 'To be continued…', endCardPosition: 'bottom-right' },
       }).reveal;
       const band = H * 0.6;
-      drawEndCard(m.ctx, reveal, W, H, 2, { bandTop: band });
-      const tr = m.calls.find((c) => c.op === 'translate')!.args as [number, number];
-      const size = Number(/(\d+(?:\.\d+)?)px/.exec(String(m.state.font))?.[1]);
-      const tpl = endCardTemplate('auto', 'custom');
-      const tw = 'To be continued…'.length * size * 0.5;
-      const right = tr[0] + tw / 2 + tpl.extent[1] * size;
-      const left = tr[0] - tw / 2 - tpl.extent[0] * size;
-      const bottom = tr[1] + tpl.extent[3] * size;
-      expect(right).toBeLessThanOrEqual((H > W ? 0.85 : 0.95) * W + 1e-6);
-      expect(left).toBeGreaterThan(0.05 * W);
-      expect(bottom).toBeLessThanOrEqual(band + 1e-6);
-      // Right-aligned to the safe edge.
-      expect(right).toBeCloseTo((H > W ? 0.83 : 0.93) * W, 6);
+      const place = (subtitles: number) => {
+        const m = mock();
+        drawEndCard(m.ctx, reveal, W, H, 2, { bandTop: band, subtitles });
+        const tr = m.calls.find((c) => c.op === 'translate')!.args as [number, number];
+        const size = Number(/(\d+(?:\.\d+)?)px/.exec(String(m.state.font))?.[1]);
+        const tpl = endCardTemplate('auto', 'custom');
+        const tw = 'To be continued…'.length * size * 0.5;
+        return {
+          right: tr[0] + tw / 2 + tpl.extent[1] * size,
+          left: tr[0] - tw / 2 - tpl.extent[0] * size,
+          bottom: tr[1] + tpl.extent[3] * size,
+        };
+      };
+      const shown = place(1);
+      expect(shown.bottom).toBeCloseTo(band - 0.02 * H, 6);
+      expect(shown.right).toBeCloseTo(0.96 * W, 6);
+      expect(shown.left).toBeGreaterThan(0.04 * W);
+      const gone = place(0);
+      expect(gone.bottom).toBeCloseTo(0.95 * H, 6);
+      expect(gone.right).toBeCloseTo(0.96 * W, 6);
     }
   });
 });

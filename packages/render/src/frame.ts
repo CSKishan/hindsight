@@ -152,7 +152,7 @@ export function renderFrame(
   if (target.wordmark !== false) drawWordmark(ctx, project, cam.wordmark, W, H);
   const cardAt = endCardStart(derived.cues, settings.reveal, tl);
   if (t >= cardAt) {
-    // Bottom-right: keep the card above the band where bottom subtitles sit (room for two lines).
+    // Bottom-right: above the band where bottom subtitles sit (room for two lines) while they show.
     const bandTop =
       style && style.position === 'bottom'
         ? H - (style.offsetPct / 100) * H - 2 * style.lineHeight * (style.sizePct / 100) * H
@@ -160,6 +160,7 @@ export function renderFrame(
     drawEndCard(ctx, settings.reveal, W, H, t - cardAt, {
       imageStyle: settings.prompts.imageStyle,
       ...(bandTop !== undefined ? { bandTop } : {}),
+      subtitles: cam.subtitles,
     });
   }
   ctx.restore();

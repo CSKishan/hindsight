@@ -58,8 +58,10 @@ export function endCardStart(
 export interface EndCardPlacement {
   /** The image style id ('auto' templates follow it). */
   imageStyle?: string;
-  /** Bottom-right only: the top of the subtitle band in pixels; the card sits above it. */
+  /** Bottom-right only: the top of the subtitle band in pixels; the card sits above it while subtitles show. */
   bandTop?: number;
+  /** Bottom-right only: subtitle opacity (0–1); as subtitles fade the card glides down into the corner. */
+  subtitles?: number;
 }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -81,8 +83,8 @@ export function endCardLook(reveal: Settings['reveal'], imageStyle = 'custom') {
 
 /**
  * Draws the end card `dt` seconds after it came in, in the screen layer. Centred: large, a little
- * above the middle. Bottom-right: smaller, its right edge inside the safe area and its bottom above
- * the subtitle band (both formats).
+ * above the middle. Bottom-right: in the bottom-right corner; while subtitles show it sits above their
+ * band, and it glides down into the corner as they fade (both formats).
  */
 export function drawEndCard(
   c: RenderContext,
@@ -105,7 +107,7 @@ export function drawEndCard(
   const [el, er, , eb] = tpl.extent;
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
-  let size = (corner ? 0.055 : 0.085) * unit;
+  let size = 0.085 * unit;
   c.font = font(size);
   let tw = c.measureText(text).width;
   let cx: number;
@@ -120,16 +122,19 @@ export function drawEndCard(
     cy = H * 0.42;
   } else {
     // Fit the whole design (lettering and its extent) into a share of the width.
-    const maxW = (tall ? 0.64 : 0.4) * W;
+    const maxW = (tall ? 0.78 : 0.45) * W;
     const full = tw + (el + er) * size;
     if (full > maxW) {
       size *= maxW / full;
       c.font = font(size);
       tw = c.measureText(text).width;
     }
-    const safeRight = (tall ? 0.85 : 0.95) * W - 0.02 * W;
-    const safeBottom = (tall ? 0.8 : 0.95) * H;
-    const bottom = Math.min(safeBottom, placement.bandTop ?? safeBottom) - 0.02 * H;
+    const safeRight = 0.96 * W;
+    const cornerY = 0.95 * H;
+    const above = Math.min(cornerY, placement.bandTop ?? cornerY) - 0.02 * H;
+    const s = Math.min(1, Math.max(0, placement.subtitles ?? 1));
+    const e = s * s * (3 - 2 * s);
+    const bottom = cornerY + (above - cornerY) * e;
     cx = safeRight - tw / 2 - er * size;
     cy = bottom - eb * size;
   }
