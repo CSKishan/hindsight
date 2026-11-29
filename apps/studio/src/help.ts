@@ -13,7 +13,7 @@ export const STEP_HELP: Record<StepId, { anchor: string; points: string[] }> = {
   prompts: {
     anchor: 'step-2-prompts',
     points: [
-      'Pick one of the 10 image styles, or write your own style block. Switching the style redraws every image from the same scenes.',
+      'Pick one of the 15 image styles, or write your own style block. Switching the style redraws every image from the same scenes.',
       'Pick a beat, describe its scene (what the image shows, never how it’s drawn) and check the composed prompt. A beat without a scene uses its spoken text.',
       'Export prompts.jsonl for batch generation (file name, seed and size per beat) and prompts.md to review.',
     ],

@@ -45,7 +45,7 @@ In Studio step 6, load the audio for preview and the timing file. Hindsight alig
 
 Each beat needs a picture. Fill in the `scene` column, either by hand in the Prompts step or by exporting `beats.csv` and filling it in elsewhere (a spreadsheet, or an LLM of your choice), then importing it back. A beat without a scene uses its spoken text. Write scenes style-neutral, as the [writing guide](writing.md#scenes-what-each-image-shows) describes, so any style can draw them.
 
-Pick an **image style**: one of the 10 built-in styles (documentary photo, archival, mid-century, editorial vector, clay diorama, oil painting, ligne claire, noir, risograph, paper cut-out), or your own **style block**. Switching the style re-renders every prompt with the same scenes. Export `prompts.jsonl` and the readable `prompts.md` (Studio step 2, or `hindsight prompts beats.csv -o prompts.jsonl --md prompts.md --image-style documentary`). Each line looks like this:
+Pick an **image style**: one of the 15 built-in styles (documentary photo, archival, mid-century, editorial vector, clay diorama, oil painting, ligne claire, noir, risograph, paper cut-out, ukiyo-e, blueprint, pixel art, watercolour sketch, Art Deco), or your own **style block**. Switching the style re-renders every prompt with the same scenes. Export `prompts.jsonl` and the readable `prompts.md` (Studio step 2, or `hindsight prompts beats.csv -o prompts.jsonl --md prompts.md --image-style documentary`). Each line looks like this:
 
 ```json
 {

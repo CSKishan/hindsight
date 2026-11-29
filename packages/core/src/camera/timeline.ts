@@ -138,7 +138,8 @@ export function finalFrame(
   const visibleH = w / a;
   return {
     x: (bounds.minX + bounds.maxX) / 2,
-    y: (bounds.minY + bounds.maxY) / 2 + 0.075 * visibleH,
+    // Room for the wordmark below the logo, in proportion to wordmarkSpace (0.32 by default).
+    y: (bounds.minY + bounds.maxY) / 2 + 0.075 * visibleH * (settings.reveal.wordmarkSpace / 0.32),
     w,
   };
 }

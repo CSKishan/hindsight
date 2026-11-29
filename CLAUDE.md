@@ -46,7 +46,7 @@ Running one test file: `pnpm vitest run packages/core/src/rng.test.ts`.
 ```
 packages/core/     @hindsight/core: pure TS, exports TS source.
                      src/: schema, settings (Zod), settings-help, project-file (versions, migrations), rng, csv, beatsheet, prompts,
-                       image-styles (10 built-in styles, seeds), profile (channel profiles), audio/mix (ducking, resampler),
+                       image-styles (15 built-in styles, seeds), profile (channel profiles), audio/mix (ducking, resampler),
                        pipeline (runBeats/runPrompts/runAlign/runImages/runCheck, shared by CLI and Studio)
                      src/text/ numbers, normalise · src/script/ parse, tts, check (script review)
                      src/beats/ ids, build, estimate, numbering, edit, reimport

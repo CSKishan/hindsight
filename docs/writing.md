@@ -90,20 +90,25 @@ Click a beat in the panel to open it. Claude fixes them with `edit_beats` and ch
 
 ## Image styles
 
-Hindsight has 10 built-in styles; pick one per video in the Prompts step or with **set_image_style**:
+Hindsight has 15 built-in styles; pick one per video in the Prompts step or with **set_image_style**:
 
-| Id                 | Style                              | Good for                       |
-| ------------------ | ---------------------------------- | ------------------------------ |
-| `documentary`      | Cinematic documentary photo        | Serious, modern stories        |
-| `archival`         | Black-and-white press photo        | Early history, the 1900s–1980s |
-| `mid-century`      | 1950s flat poster illustration     | Light, explanatory tone        |
-| `editorial-vector` | Modern magazine vector             | Business explainers            |
-| `clay-diorama`     | Tilt-shift clay miniature          | Playful, product stories       |
-| `oil-painting`     | Classical oil painting             | Epic rises and dramatic falls  |
-| `ligne-claire`     | Clean-line European comic          | Adventure-like narratives      |
-| `noir`             | Noir graphic novel, one red accent | Scandals and collapses         |
-| `risograph`        | Three-ink risograph print          | Indie, retro, startup culture  |
-| `paper-cut`        | Layered paper cut-out              | Warm, storybook explainers     |
+| Id                   | Style                              | Good for                        |
+| -------------------- | ---------------------------------- | ------------------------------- |
+| `documentary`        | Cinematic documentary photo        | Serious, modern stories         |
+| `archival`           | Black-and-white press photo        | Early history, the 1900s–1980s  |
+| `mid-century`        | 1950s flat poster illustration     | Light, explanatory tone         |
+| `editorial-vector`   | Modern magazine vector             | Business explainers             |
+| `clay-diorama`       | Tilt-shift clay miniature          | Playful, product stories        |
+| `oil-painting`       | Classical oil painting             | Epic rises and dramatic falls   |
+| `ligne-claire`       | Clean-line European comic          | Adventure-like narratives       |
+| `noir`               | Noir graphic novel, one red accent | Scandals and collapses          |
+| `risograph`          | Three-ink risograph print          | Indie, retro, startup culture   |
+| `paper-cut`          | Layered paper cut-out              | Warm, storybook explainers      |
+| `ukiyo-e`            | Edo woodblock print                | Old trades, the sea, calm epics |
+| `blueprint`          | White linework on cyanotype blue   | Engineering and inventions      |
+| `pixel-art`          | 16-bit game scene                  | Software, games, tech history   |
+| `watercolour-sketch` | Ink and watercolour sketchbook     | Human, personal stories         |
+| `art-deco`           | 1920s poster glamour               | Finance, luxury, boom and bust  |
 
 Each style is written for **Krea 2 Turbo** (and works with other modern models): natural sentences, the medium first, the style shorter than the scene, no negative phrasing. The prompt is built as **medium → scene → look**: for example "Cinematic documentary photograph, shot on a full-frame camera with a 35mm lens. _Your scene._ Natural, motivated light… Wide 16:9 composition with one clear focal point and a calm, uncluttered lower third."
 
@@ -136,6 +141,16 @@ The Studio shows the same samples as cards in the Prompts step (**View** opens t
 [![Risograph print (risograph)](../apps/studio/public/styles/risograph.webp)](../apps/studio/public/styles/full/risograph.webp)
 
 [![Paper cut-out (paper-cut)](../apps/studio/public/styles/paper-cut.webp)](../apps/studio/public/styles/full/paper-cut.webp)
+
+[![Ukiyo-e woodblock (ukiyo-e)](../apps/studio/public/styles/ukiyo-e.webp)](../apps/studio/public/styles/full/ukiyo-e.webp)
+
+[![Blueprint drawing (blueprint)](../apps/studio/public/styles/blueprint.webp)](../apps/studio/public/styles/full/blueprint.webp)
+
+[![16-bit pixel art (pixel-art)](../apps/studio/public/styles/pixel-art.webp)](../apps/studio/public/styles/full/pixel-art.webp)
+
+[![Watercolour sketch (watercolour-sketch)](../apps/studio/public/styles/watercolour-sketch.webp)](../apps/studio/public/styles/full/watercolour-sketch.webp)
+
+[![Art Deco poster (art-deco)](../apps/studio/public/styles/art-deco.webp)](../apps/studio/public/styles/full/art-deco.webp)
 
 ## Generating with Krea 2 Turbo in ComfyUI
 
