@@ -62,7 +62,7 @@ export const SETTING_HELP: Record<string, string> = {
   'reveal.endCardTemplate':
     'End card: the design. Auto matches the image style; the colours and font override it only when changed',
   'reveal.endCardPosition':
-    'End card: centred, or small in the bottom-right corner above the subtitles',
+    'End card: centred, or in the bottom-right corner (above the subtitles while they show)',
   'reveal.washSource': 'How tiles take on colour at the reveal',
   'reveal.margin': 'Final framing',
   'reveal.wordmarkSpace': 'Final framing',

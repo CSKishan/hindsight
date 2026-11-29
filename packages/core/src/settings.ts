@@ -148,7 +148,7 @@ export const RevealSettings = z
      * override the template's own only when changed from their defaults.
      */
     endCardTemplate: z.string().default('auto'),
-    /** Where the card sits: centred, or small in the bottom-right corner above the subtitles. */
+    /** Where the card sits: centred, or in the bottom-right corner (above the subtitles while they show). */
     endCardPosition: z.enum(['center', 'bottom-right']).default('center'),
   })
   .prefault({});
