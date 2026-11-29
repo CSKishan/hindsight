@@ -562,3 +562,94 @@ describe('freeze ending (a Part I that ends on a cliffhanger)', () => {
     expect(cameraAt(tl, last.t0 - 0.5, S).darken).toBe(0);
   });
 });
+
+describe('row-by-row path order', () => {
+  const ROWS = parseSettings({ acts: { source: 'script' }, path: { order: 'rows' } });
+  const ROWS_LOGO = parseSettings({ path: { order: 'rows' } });
+  /** A plain 4 × 3 grid of tall tiles (a Short's grid logo), ids shuffled so order is not free. */
+  const grid = () => {
+    const ids = [7, 2, 11, 0, 5, 9, 1, 4, 10, 3, 8, 6];
+    return ids.map((id, i) => ({
+      id,
+      x: (i % 3) * 120 + 60,
+      y: Math.floor(i / 3) * 220 + 110,
+      w: 100,
+      h: 200,
+      coverage: 1,
+      colourId: 'c0',
+    }));
+  };
+  const plan = (pins: Pin[] = [], seed = 11) => {
+    const tiles = grid();
+    return planPath({
+      tiles,
+      pitchX: 120,
+      acts: [{ id: 'a', size: tiles.length }],
+      beatIds: tiles.map((_, i) => `b_${i}`),
+      pins,
+      seed,
+      settings: ROWS.path,
+    });
+  };
+
+  it('goes row by row, each row left to right, from the top-left tile', () => {
+    expect(plan().order).toEqual([7, 2, 11, 0, 5, 9, 1, 4, 10, 3, 8, 6]);
+    // Each row starts at its leftmost tile (not a snake): the wraps go back left.
+    const p = plan();
+    expect(p.moves.filter((m) => m === 'nudge')).toHaveLength(8);
+    expect(p.quality.longMoves).toBe(0);
+  });
+
+  it('is deterministic and ignores the seed', () => {
+    expect(plan([], 11).order).toEqual(plan([], 11).order);
+    expect(plan([], 99).order).toEqual(plan([], 11).order);
+  });
+
+  it('still honours pins', () => {
+    const p = plan([{ beatId: 'b_0', tileId: 6 }]);
+    expect(p.order[0]).toBe(6);
+    // The tile that was first moves to the pinned tile's old place; the rest keep row order.
+    expect(p.order).toEqual([6, 2, 11, 0, 5, 9, 1, 4, 10, 3, 8, 7]);
+  });
+
+  it('orders real layouts by rows in both act modes, and keeps acts contiguous', () => {
+    for (const settings of [ROWS, ROWS_LOGO]) {
+      const p = project('quadrants', [14, 17, 15, 14], settings);
+      const byId = new Map(p.layout.tiles.map((t) => [t.id, t]));
+      expect([...p.plan.order].sort((x, y) => x - y)).toEqual(p.layout.tiles.map((t) => t.id));
+      if (settings === ROWS) {
+        const first = byId.get(p.plan.order[0]!)!;
+        const minY = Math.min(...p.layout.tiles.map((t) => t.y));
+        expect(first.y - minY).toBeLessThan(first.h / 2);
+        for (let k = 1; k < p.plan.order.length; k++) {
+          const a = byId.get(p.plan.order[k - 1]!)!;
+          const b = byId.get(p.plan.order[k]!)!;
+          // Either along the row to the right, or down to a later row.
+          if (Math.abs(b.y - a.y) <= a.h / 2) expect(b.x).toBeGreaterThan(a.x);
+          else expect(b.y).toBeGreaterThan(a.y);
+        }
+      }
+    }
+  });
+
+  it('keeps continuity through the row wraps with no fast-move flags (9:16)', () => {
+    const settings = parseSettings({
+      acts: { source: 'script' },
+      path: { order: 'rows' },
+      export: { aspect: '9:16' },
+      reveal: { shape: 'uniform' },
+    });
+    for (const [shape, n] of [
+      ['quadrants', 24],
+      ['wave', 40],
+    ] as const) {
+      const p = project(shape, [n], settings);
+      const beats = withTimes(p.beats, settings, 'fixed');
+      const tl = buildTimeline({ beats, path: p.plan, layout: p.layout, settings, aspect: '9:16' });
+      expect(tl.issues.filter((i) => i.code === 'fastMove')).toEqual([]);
+      const r = continuity(tl, settings);
+      expect(r.maxStep).toBeLessThanOrEqual(0.2 + 1e-9);
+      expect(r.maxRatio).toBeLessThanOrEqual(0.05 + 1e-9);
+    }
+  });
+});

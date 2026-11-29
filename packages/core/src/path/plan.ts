@@ -12,6 +12,10 @@
  *  6. Move kinds and 7. quality metrics.
  *
  * RNG order (seed): jitter windows act by act, window by window, left to right.
+ *
+ * `path.order: 'rows'` replaces steps 2–4 with a raster order: the top row left to right, then
+ * each next row from its leftmost tile (not a snake), so beat 1 is the top-left tile. No RNG is
+ * consumed. Pins still swap into place, but the local 2-opt after them is skipped.
  */
 import { createRng, type SeededRng } from '../rng.ts';
 import type { MoveKind, PathResult, Pin, Tile } from '../schema.ts';
@@ -191,13 +195,39 @@ function jitter(a: number[], hop: number, rng: SeededRng) {
   for (let s = 1; s < a.length; s += hop) rng.shuffle(a, s, Math.min(a.length, s + hop));
 }
 
+/**
+ * Raster order: rows top to bottom (tiles whose centres are within half a tile height share a
+ * row), each row left to right.
+ */
+export function rasterOrder(c: Pick<Ctx, 'xs' | 'ys'>, ids: number[], rowTol: number): number[] {
+  const byY = [...ids].sort((a, b) => (c.ys[a] as number) - (c.ys[b] as number) || a - b);
+  const rows: number[][] = [];
+  let rowY = -Infinity;
+  for (const i of byY) {
+    const y = c.ys[i] as number;
+    if (!rows.length || y - rowY > rowTol) {
+      rows.push([]);
+      rowY = y;
+    }
+    (rows.at(-1) as number[]).push(i);
+  }
+  return rows.flatMap((r) => r.sort((a, b) => (c.xs[a] as number) - (c.xs[b] as number) || a - b));
+}
+
 function orderAct(
   c: Ctx,
   ids: number[],
   start: number,
   settings: PathSettings,
   rng: SeededRng,
+  rowTol: number,
 ): number[] {
+  if (settings.order === 'rows') {
+    // Raster order; a chosen start tile rotates it so the path still runs row by row from there.
+    const r = rasterOrder(c, ids, rowTol);
+    const at = r.indexOf(start);
+    return at > 0 ? [...r.slice(at), ...r.slice(0, at)] : r;
+  }
   const a = nearestNeighbour(c, start, ids);
   twoOpt(c, a, 2000);
   jitter(a, Math.round(settings.hopWindow), rng);
@@ -222,6 +252,8 @@ export function planPath(input: PlanInput): PlanResult {
     return i;
   };
   const rng = createRng(input.seed);
+  const rows = settings.order === 'rows';
+  const rowTol = 0.5 * Math.min(...tiles.map((t) => t.h));
   const logoMode = acts.every((a) => a.tileIds);
 
   let order: number[] = [];
@@ -236,6 +268,7 @@ export function planPath(input: PlanInput): PlanResult {
       let start: number;
       const chosen = act.startTileId !== undefined ? indexOf.get(act.startTileId) : undefined;
       if (chosen !== undefined && ids.includes(chosen)) start = chosen;
+      else if (rows) start = rasterOrder(c, ids, rowTol)[0] as number;
       else if (order.length) {
         const last = order.at(-1) as number;
         start = nearestTo(c, c.xs[last] as number, c.ys[last] as number, ids);
@@ -247,7 +280,7 @@ export function planPath(input: PlanInput): PlanResult {
           ids,
         );
       }
-      order.push(...orderAct(c, ids, start, settings, rng));
+      order.push(...orderAct(c, ids, start, settings, rng, rowTol));
       for (let k = 0; k < act.size; k++) actOf.push(ai);
     });
   } else {
@@ -256,8 +289,15 @@ export function planPath(input: PlanInput): PlanResult {
     const start =
       first !== undefined
         ? first
-        : nearestTo(c, Math.min(...tiles.map((t) => t.x)), Math.min(...tiles.map((t) => t.y)), ids);
-    order = orderAct(c, ids, start, settings, rng);
+        : rows
+          ? (rasterOrder(c, ids, rowTol)[0] as number)
+          : nearestTo(
+              c,
+              Math.min(...tiles.map((t) => t.x)),
+              Math.min(...tiles.map((t) => t.y)),
+              ids,
+            );
+    order = orderAct(c, ids, start, settings, rng, rowTol);
     acts.forEach((act, ai) => {
       for (let k = 0; k < act.size; k++) actOf.push(ai);
     });
@@ -315,7 +355,7 @@ export function planPath(input: PlanInput): PlanResult {
     usedTiles.add(pin.tileId);
     usedBeats.add(pin.beatId);
   }
-  if (pinned.size) {
+  if (pinned.size && !rows) {
     const near = (i: number, j: number) =>
       [...pinned].some((q) => Math.abs(i - q) <= 8 || Math.abs(j - q) <= 8);
     const actRange = (i: number, j: number) => actOf[i] === actOf[j] && actOf[i - 1] === actOf[i];
@@ -330,10 +370,15 @@ export function planPath(input: PlanInput): PlanResult {
   // Moves and quality.
   const distances: number[] = [];
   const moves: MoveKind[] = [];
+  /** Row order: the moves from a row's end to the next row's start, expected to be long. */
+  let wraps = 0;
   for (let i = 0; i < order.length - 1; i++) {
-    const d = dist(c, order[i] as number, order[i + 1] as number);
+    const a = order[i] as number;
+    const b = order[i + 1] as number;
+    const d = dist(c, a, b);
     distances.push(round(d));
     moves.push(actOf[i] !== actOf[i + 1] ? 'swoop' : d <= settings.nudgeMax ? 'nudge' : 'glide');
+    if (rows && d > settings.maxMove && isRowWrap(c, a, b, rowTol)) wraps++;
   }
   const totalPitch = distances.reduce((s, d) => s + d, 0);
   return {
@@ -341,13 +386,25 @@ export function planPath(input: PlanInput): PlanResult {
     moves,
     quality: {
       meanMovePitch: round(distances.length ? totalPitch / distances.length : 0),
-      longMoves: distances.filter((d) => d > settings.maxMove).length,
+      longMoves: distances.filter((d) => d > settings.maxMove).length - wraps,
       totalPitch: round(totalPitch),
     },
     actOf,
     distances,
     rejectedPins,
   };
+}
+
+/** A move down to a later row that goes back left (the start of the next row in row order). */
+export function isRowWrap(
+  c: Pick<Ctx, 'xs' | 'ys'>,
+  a: number,
+  b: number,
+  rowTol: number,
+): boolean {
+  return (
+    (c.ys[b] as number) - (c.ys[a] as number) > rowTol && (c.xs[b] as number) < (c.xs[a] as number)
+  );
 }
 
 const round = (v: number) => Math.round(v * 1e4) / 1e4;
