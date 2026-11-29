@@ -7,7 +7,7 @@ test('Image styles: pick by card, view the samples full size, step through them 
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('./?sample=quadrants&beats=demo&step=prompts');
   const cards = page.locator('.style-card img');
-  await expect(cards).toHaveCount(10);
+  await expect(cards).toHaveCount(15);
 
   // Picking a card switches every prompt to that style.
   await page.getByText('Oil painting', { exact: true }).click();
@@ -25,7 +25,8 @@ test('Image styles: pick by card, view the samples full size, step through them 
   // Arrows step through the styles, wrapping around.
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('dialog', { name: /Risograph print/ })).toBeVisible();
-  await page.keyboard.press('ArrowRight');
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('dialog', { name: /Art Deco poster/ })).toBeVisible();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('dialog', { name: /Documentary photo/ })).toBeVisible();
 

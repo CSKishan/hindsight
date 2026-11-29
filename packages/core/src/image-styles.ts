@@ -93,6 +93,41 @@ export const IMAGE_STYLES: readonly ImageStyle[] = [
     block:
       'Handmade paper-cut illustration in which every shape, the people included, is cut from flat sheets of coloured card and stacked in layers. Crisp cut edges with soft drop shadows between layers, visible paper fibre, flat colour without painted shading, a muted palette of sage, terracotta, cream and charcoal, gentle light from the top left. Crafted, warm, storybook clarity.',
   },
+  {
+    id: 'ukiyo-e',
+    name: 'Ukiyo-e woodblock',
+    summary: 'Edo woodblock print, flat inks',
+    block:
+      'Japanese ukiyo-e woodblock print in the Edo style. Bold carved black keylines, flat areas of indigo, vermilion, soft green and pale ochre, gentle bokashi gradients in the sky, visible wood grain and washi paper texture, stylised wave and cloud patterns. Calm, decorative and timeless, like a print in a museum folio.',
+  },
+  {
+    id: 'blueprint',
+    name: 'Blueprint drawing',
+    summary: 'White linework on cyanotype blue',
+    block:
+      'Technical blueprint drawing in fine white ink on deep cyanotype blue paper. Precise orthographic and perspective linework, construction lines, measurement ticks and hatching, people drawn as clean schematic figures, faint grid and fold creases in the paper. Analytical, engineered and exact, like an engineer’s plan of the moment.',
+  },
+  {
+    id: 'pixel-art',
+    name: '16-bit pixel art',
+    summary: 'Retro game scene, crisp pixels',
+    block:
+      'Detailed 16-bit pixel art scene from a classic console adventure game. Crisp square pixels at a low resolution, a limited palette of rich jewel tones with dithered shading, clean dark outlines, small expressive sprites for people and a carefully tiled background. Nostalgic, playful and readable.',
+  },
+  {
+    id: 'watercolour-sketch',
+    name: 'Watercolour sketch',
+    summary: 'Loose ink lines, soft washes',
+    block:
+      'Loose ink-and-watercolour sketch from a reportage artist’s sketchbook. Quick confident pen lines that overshoot the edges, transparent washes of warm and cool colour that bloom and pool, generous white paper left untouched, a few splashes and pencil guide lines. Human, intimate and observed on the spot.',
+  },
+  {
+    id: 'art-deco',
+    name: 'Art Deco poster',
+    summary: '1920s travel-poster glamour',
+    block:
+      'Art Deco poster illustration from the 1920s. Streamlined geometric forms, elegant elongated figures, sunburst and stepped patterns, smooth airbrushed gradients in gold, black, ivory and deep emerald, metallic sheen on chrome and glass. Glamorous, optimistic and grand, like a great lithograph from the machine age.',
+  },
 ];
 
 export const findImageStyle = (id: string): ImageStyle | undefined =>

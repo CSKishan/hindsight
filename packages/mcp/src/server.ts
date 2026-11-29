@@ -241,7 +241,7 @@ export function createServer(studio: StudioSession, docsDir: string): McpServer 
     {
       title: 'Image styles',
       description:
-        'The 10 built-in image styles (documentary, archival, mid-century, editorial-vector, clay-diorama, oil-painting, ligne-claire, noir, risograph, paper-cut) with their full style text, plus "custom" (the project’s own style block). Scenes stay the same when the style changes. With previews: true, also returns a sample image per style (the same scene and seed in every style, made with Krea 2 Turbo) to show the user when choosing.',
+        'The 15 built-in image styles (documentary, archival, mid-century, editorial-vector, clay-diorama, oil-painting, ligne-claire, noir, risograph, paper-cut, ukiyo-e, blueprint, pixel-art, watercolour-sketch, art-deco) with their full style text, plus "custom" (the project’s own style block). Scenes stay the same when the style changes. With previews: true, also returns a sample image per style (the same scene and seed in every style, made with Krea 2 Turbo) to show the user when choosing.',
       inputSchema: { previews: z.boolean().optional() },
       annotations: { readOnlyHint: true },
     },

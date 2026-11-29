@@ -71,7 +71,7 @@ A typical session:
 
 0. For a vertical video (a Short), `update_settings` `export.aspect` `9:16` first: the tiles and the images follow the video format, so `export_files` then writes 1152×2048 prompts (2048×1152 for 16:9).
 1. `apply_profile` (your channel's look), `new_project`, then **write the script**: Claude follows `hindsight://docs/writing`, runs `check_script` until it's clean, and `load_script`s it.
-2. `set_image_style` (one of 10 built-in styles, or your own with `set_style_block`), then a scene for every beat with `edit_beats`, one act at a time; `check_scenes` until every scene passes.
+2. `set_image_style` (one of 15 built-in styles, or your own with `set_style_block`), then a scene for every beat with `edit_beats`, one act at a time; `check_scenes` until every scene passes.
 3. `export_files`: `prompts.jsonl` for ComfyUI (prompt, file name, seed and size per beat), `prompts.md` to review, `tts.txt` for the voice.
 4. You generate the voice and the images; [the pipeline guide](pipeline.md#4-generate-the-images) has a ComfyUI script.
 5. `set_logo`, `add_images` (images named `beat_037…` place themselves), `load_voiceover`, `load_timing` (Claude reports the match rate), `load_music`.
@@ -102,7 +102,7 @@ Once a channel's look is settled, a **recipe** does steps 5–8 in one call (`bu
 | `use_sample_beats`   | The demo script, or N placeholder beats in K acts                                                                                  |
 | `list_beats`         | Each beat's number, act, text, duration and band, scene, prompt and image                                                          |
 | `edit_beats`         | Set scenes and prompt overrides; split or merge beats                                                                              |
-| `list_image_styles`  | The 10 built-in image styles with their text                                                                                       |
+| `list_image_styles`  | The 15 built-in image styles with their text                                                                                       |
 | `set_image_style`    | Switch every prompt to a built-in style or back to your own; `new_seeds` for a fresh batch                                         |
 | `set_style_block`    | Your own style paragraph, and the prompt template                                                                                  |
 | `set_logo`           | An SVG, PNG or WebP logo, or a sample shape                                                                                        |

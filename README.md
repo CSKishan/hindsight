@@ -41,7 +41,7 @@ script → beat sheet → voiceover → timings → scene descriptions → promp
 The Studio walks you through nine steps:
 
 1. **Script.** Import the script, check every beat's length, and split or merge beats.
-2. **Prompts.** Pick one of 10 image styles (or write your own), describe each beat's scene, and export one prompt per beat for your image generator, each with a fixed seed and file name. Switching the style redraws the whole video from the same scenes.
+2. **Prompts.** Pick one of 15 image styles (or write your own), describe each beat's scene, and export one prompt per beat for your image generator, each with a fixed seed and file name. Switching the style redraws the whole video from the same scenes.
 3. **Logo.** Upload the logo and check its mask and colours.
 4. **Layout and path.** One tile per beat, in the shape of the logo. Choose where acts come from, pin beats to tiles, and re-plan the path.
 5. **Images.** Drop in a folder of images. They are matched to beats by filename, by the prompt embedded in the image, by generator counter or by time. Review the result and fix anything by dragging.
@@ -57,7 +57,7 @@ Your project autosaves in the browser. **Save** downloads a `.hindsight` file yo
 Hindsight includes a local MCP server. With it, Claude can:
 
 - write and check the script in Hindsight's format (`check_script`, the `write_script` prompt);
-- write a scene for every beat and switch between 10 image styles;
+- write a scene for every beat and switch between 15 image styles;
 - place your images, sync to the voiceover and add music;
 - choose the look, show you frames, and render the MP4 with sound and a thumbnail;
 - open the Studio in a window so you can watch and adjust (`show_studio`);

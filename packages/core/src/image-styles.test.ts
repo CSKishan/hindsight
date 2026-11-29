@@ -29,9 +29,9 @@ const beat = (id: string, number: string, scene?: string): Beat => ({
 });
 
 describe('IMAGE_STYLES', () => {
-  it('has ten distinct styles, each a medium sentence followed by a look', () => {
-    expect(IMAGE_STYLES).toHaveLength(10);
-    expect(new Set(IMAGE_STYLES.map((s) => s.id)).size).toBe(10);
+  it('has fifteen distinct styles, each a medium sentence followed by a look', () => {
+    expect(IMAGE_STYLES).toHaveLength(15);
+    expect(new Set(IMAGE_STYLES.map((s) => s.id)).size).toBe(15);
     for (const s of IMAGE_STYLES) {
       const { medium, look } = splitStyleBlock(s.block);
       expect(medium.length).toBeGreaterThan(10);
