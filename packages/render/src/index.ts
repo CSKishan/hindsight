@@ -15,7 +15,8 @@ export { renderFrame, visibleTiles, type FrameInfo } from './frame.ts';
 export { renderThumbnail, type ThumbnailLayout, type ThumbnailOptions } from './thumbnail.ts';
 export { drawUniform, logoCanvas } from './uniform.ts';
 export { drawMosaic } from './mosaic.ts';
-export { drawEndCard, endCardStart } from './endcard.ts';
+export { drawEndCard, endCardLook, endCardStart, type EndCardPlacement } from './endcard.ts';
+export { END_CARD_TEMPLATES, endCardTemplate, type EndCardTemplate } from './endcard-templates.ts';
 export {
   renderDirector,
   directorTransform,

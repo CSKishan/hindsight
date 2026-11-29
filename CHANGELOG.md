@@ -6,6 +6,9 @@ All notable changes to Hindsight. The format follows [Keep a Changelog](https://
 
 ### Added
 
+- **Row-by-row camera path** (`path.order: "rows"`, Studio: Layout and path → Order → Row by row): the top row left to right, then each next row from its leftmost tile, with beat 1 on the top-left tile. Pins still win; the seed is not used. The default (`auto`) is unchanged.
+- **End-card templates:** one "To be continued…" design per image style (15), in the bundled fonts, chosen by `reveal.endCardTemplate` (`auto` follows `prompts.imageStyle`; a custom style keeps the red brush arrow, now the `noir` template). `reveal.endCardColour`, `endCardAccent` and `endCardFont` override a template only when changed from their defaults.
+- **End-card position:** `reveal.endCardPosition: "bottom-right"` puts a smaller card in the corner, inside the safe area and above the subtitle band, at 9:16 and 16:9. The default stays `center`.
 - **Five more image styles:** ukiyo-e woodblock, blueprint drawing, 16-bit pixel art, watercolour sketch and Art Deco poster, each with a sample image (15 in all).
 - **Mosaic reveal** (`reveal.shape: "mosaic"`): at the pull-back the tiles shatter into small cells (`reveal.mosaicCells`, default 220), each crossfading to one of the story's images, then cut to the logo's exact outline and tinted, with `reveal.mosaicOutside` around it. The logo reads sharply however few tiles there are, which suits Shorts.
 - **Freeze ending and end card:** `reveal.ending: "freeze"` ends on the last beat with a slow push and a darken, and no pull-back (for a Part I). `reveal.endCardText` (for example "To be continued…") draws a brush-style card with a red arrow from the moment `reveal.endCardCue` is spoken, or when the voice ends. Both are under Ending in step 5.

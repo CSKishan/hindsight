@@ -1,4 +1,5 @@
-import { applyCameraPreset, CAMERA_PRESETS, cameraPresetOf } from '@hindsight/core';
+import { applyCameraPreset, CAMERA_PRESETS, cameraPresetOf, findImageStyle } from '@hindsight/core';
+import { END_CARD_TEMPLATES, endCardLook } from '@hindsight/render';
 import { useStudio } from '../store.ts';
 import { VISIBILITY_OPTIONS } from '../components/Controls.tsx';
 import { percent, Radios, Range, seconds, Select } from '../components/Fields.tsx';
@@ -10,6 +11,8 @@ export function CameraStep() {
   const cam = s.camera;
   const rev = s.reveal;
   const preset = cameraPresetOf(s);
+  const card = endCardLook(rev, s.prompts.imageStyle);
+  const styleName = findImageStyle(s.prompts.imageStyle)?.name ?? 'Custom';
   return (
     <div className="stack">
       <div className="row wrap">
@@ -335,12 +338,32 @@ export function CameraStep() {
               onChange={(e) => st.setSettings({ reveal: { endCardCue: e.target.value } })}
             />
           </label>
+          <Select
+            label="Template"
+            value={rev.endCardTemplate}
+            options={[
+              { value: 'auto', label: `Auto (${card.template.name}, from ${styleName})` },
+              ...END_CARD_TEMPLATES.map((t) => ({ value: t.id, label: t.name })),
+            ]}
+            setting="reveal.endCardTemplate"
+            onChange={(v) => st.setSettings({ reveal: { endCardTemplate: v } })}
+          />
+          <Select
+            label="Position"
+            value={rev.endCardPosition}
+            options={[
+              { value: 'center', label: 'Centre' },
+              { value: 'bottom-right', label: 'Bottom right' },
+            ]}
+            setting="reveal.endCardPosition"
+            onChange={(v) => st.setSettings({ reveal: { endCardPosition: v } })}
+          />
           <label className="row field">
-            <span className="label">Arrow</span>
+            <span className="label">Accent</span>
             <input
               type="color"
-              value={rev.endCardAccent}
-              aria-label="End card arrow colour"
+              value={card.accent.length === 7 ? card.accent : '#c8102e'}
+              aria-label="End card accent colour"
               onChange={(e) => st.setSettings({ reveal: { endCardAccent: e.target.value } })}
             />
           </label>

@@ -155,6 +155,9 @@ export function renderDirector(
       const a = pos(k - 1);
       const b = pos(k);
       if (Math.hypot(b.x - a.x, b.y - a.y) <= limit) continue;
+      // Row order: the wrap from a row's end to the next row's start is expected, not flagged.
+      if (settings.path.order === 'rows' && b.y - a.y > Math.min(a.h, b.h) / 2 && b.x < a.x)
+        continue;
       ctx.lineWidth = 2 * pr * px;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);

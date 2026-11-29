@@ -31,6 +31,8 @@ export const SETTING_HELP: Record<string, string> = {
   'path.hopWindow': 'Higher hop means more glides',
   'path.nudgeMax': 'Nudge limit in pitch units',
   'path.maxMove': 'Long-move limit in pitch units',
+  'path.order':
+    'Auto: the shortest path. Row by row: each row left to right from the top-left tile, like reading',
   'camera.fill': 'How much of the frame width a tile fills',
   'camera.fillVertical': 'How much of the frame width a tile fills (9:16)',
   'camera.holdPush': 'Slow push-in during a hold',
@@ -57,6 +59,10 @@ export const SETTING_HELP: Record<string, string> = {
   'reveal.endCardColour': 'End card: the lettering colour',
   'reveal.endCardAccent': 'End card: the arrow colour',
   'reveal.endCardFont': 'End card: the font',
+  'reveal.endCardTemplate':
+    'End card: the design. Auto matches the image style; the colours and font override it only when changed',
+  'reveal.endCardPosition':
+    'End card: centred, or small in the bottom-right corner above the subtitles',
   'reveal.washSource': 'How tiles take on colour at the reveal',
   'reveal.margin': 'Final framing',
   'reveal.wordmarkSpace': 'Final framing',

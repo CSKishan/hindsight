@@ -11,6 +11,7 @@ export {
   tileAspect,
   promptImageSize,
   IMAGE_SIZE,
+  END_CARD_DEFAULTS,
 } from './settings.ts';
 export * from './settings-help.ts';
 export * from './project-file.ts';

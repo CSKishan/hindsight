@@ -133,8 +133,9 @@ export function renderFrame(
     ctx.fillRect(0, 0, W, H);
   }
   let cue = -1;
+  // Resolved whether or not subtitles are drawn, so the end card sits in the same place either way.
+  const style = subtitleStyle(project, tl.aspect);
   if (target.subtitles && cam.subtitles > 0) {
-    const style = subtitleStyle(project, tl.aspect);
     cue = cueAt(derived.cues, t);
     if (style && cue >= 0) {
       const c = derived.cues[cue] as SubtitleCue;
@@ -150,7 +151,17 @@ export function renderFrame(
   }
   if (target.wordmark !== false) drawWordmark(ctx, project, cam.wordmark, W, H);
   const cardAt = endCardStart(derived.cues, settings.reveal, tl);
-  if (t >= cardAt) drawEndCard(ctx, settings.reveal, W, H, t - cardAt);
+  if (t >= cardAt) {
+    // Bottom-right: keep the card above the band where bottom subtitles sit (room for two lines).
+    const bandTop =
+      style && style.position === 'bottom'
+        ? H - (style.offsetPct / 100) * H - 2 * style.lineHeight * (style.sizePct / 100) * H
+        : undefined;
+    drawEndCard(ctx, settings.reveal, W, H, t - cardAt, {
+      imageStyle: settings.prompts.imageStyle,
+      ...(bandTop !== undefined ? { bandTop } : {}),
+    });
+  }
   ctx.restore();
   return { camera: cam, drawn, cue };
 }

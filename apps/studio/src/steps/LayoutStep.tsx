@@ -8,6 +8,7 @@ export function LayoutStep({ result }: { result: DeriveResult }) {
   const legibilityWarn = useStudio((s) => s.settings.layout.legibilityWarn);
   const tileShape = useStudio((s) => s.settings.layout.tileShape);
   const aspect = useStudio((s) => s.settings.export.aspect);
+  const pathOrder = useStudio((s) => s.settings.path.order);
   const seed = useStudio((s) => s.seed);
   const pins = useStudio((s) => s.pins);
   const regionOrder = useStudio((s) => s.regionOrder);
@@ -177,6 +178,16 @@ export function LayoutStep({ result }: { result: DeriveResult }) {
         </fieldset>
         <fieldset>
           <legend>Path</legend>
+          <Select
+            label="Order"
+            value={pathOrder}
+            options={[
+              { value: 'auto', label: 'Auto (shortest path)' },
+              { value: 'rows', label: 'Row by row' },
+            ]}
+            setting="path.order"
+            onChange={(v) => st.setSettings({ path: { order: v } })}
+          />
           {path && (
             <p data-testid="path-quality">
               Mean move {path.plan.quality.meanMovePitch.toFixed(2)} tiles ·{' '}

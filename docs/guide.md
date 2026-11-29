@@ -77,7 +77,7 @@ Hover over a setting to see what it does. **Help** (in the sidebar and the heade
 - **Acts come from:**
   - **Logo colours:** each colour region is one act, in clockwise order from 12 o'clock. The panel lists how many beats each act gets ("Act 1: 13 beats"). Write the script to fit, or reorder the acts with the arrows.
   - **The script:** your `##` acts in order along one path. Each act takes the colour most of its tiles have, and you can change it.
-- **Path:** the camera visits every tile once, in script order. **Re-plan** tries another path (new seed). The quality line shows the average move and the number of long moves (drawn red with a flag in the director's view).
+- **Path:** the camera visits every tile once, in script order. **Re-plan** tries another path (new seed). The quality line shows the average move and the number of long moves (drawn red with a flag in the director's view). **Order:** **Auto** finds the shortest path; **Row by row** reads the board like a page (the top row left to right, then each next row from its left end, so beat 1 is the top-left tile), which makes the final pull-back show the order the story took. Row by row ignores the seed, keeps your pins, and doesn't flag the jump back to the start of each row as a long move.
 - **Pins:** drag a tile onto another in the director's view to swap them; both beats are then pinned. Remove pins here.
 
 ## Step 5: Images
@@ -144,7 +144,7 @@ Without a timing file, beats are timed from estimates (or a fixed hold, set in s
   - sealed grey cards until visited.
 - **Reveal:**
   - **Logo shape:** **Free** lets the tiles alone make the shape, in brick-laid rows; it suits curved logos. **Uniform** lays the tiles in straight rows and, as the camera pulls back, cuts them to the logo's exact outline and tints them with its exact colours, over the logo itself, so the end frame is the real mark. Use it for straight-edged logos (squares, bars, letters). **Mosaic** shatters the tiles into small cells of the story's images at the pull-back, cut to the exact logo; it reads sharply with few tiles (Shorts). Mosaic cells sets how many.
-  - **Ending:** **Logo reveal**, or **Freeze** (no pull-back: the last beat holds and darkens, for a Part I). **End card** shows text such as "To be continued…" with a red brush arrow, from the moment the **Cue word** is spoken (or when the voice ends).
+  - **Ending:** **Logo reveal**, or **Freeze** (no pull-back: the last beat holds and darkens, for a Part I). **End card** shows text such as "To be continued…", from the moment the **Cue word** is spoken (or when the voice ends) to the end of the video, through any pull-back. **Template** picks its design: **Auto** matches the image style (a pixel banner for pixel art, a white-line stamp for blueprint, a red cartouche and seal for ukiyo-e, a gold plaque with sunburst fans for Art Deco, a wash and pencil outline for watercolour, and so on; a custom style gets the red brush arrow), or choose any of the 15. **Position**: **Centre**, or **Bottom right**, small, inside the Shorts safe area and above the subtitles, in both formats. **Accent** overrides the template's accent colour once you change it. All 15 at 9:16, bottom right: [docs/endcard-templates.png](endcard-templates.png).
   - **Pull-back** and **End hold** set how long the camera takes to rise and how long the whole logo stays up.
   - **Wash** sets how strongly tiles take on the logo's colours (or the act colours).
   - **Margin** sets the space around the logo.

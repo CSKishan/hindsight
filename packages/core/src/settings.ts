@@ -142,6 +142,14 @@ export const RevealSettings = z
     endCardColour: z.string().default('#F4EFE6'),
     endCardAccent: z.string().default('#C8102E'),
     endCardFont: z.string().default('DM Sans'),
+    /**
+     * The end card's design: 'auto' follows prompts.imageStyle (a custom style gets the noir brush
+     * arrow), or a template id (one per built-in image style). The colour, accent and font above
+     * override the template's own only when changed from their defaults.
+     */
+    endCardTemplate: z.string().default('auto'),
+    /** Where the card sits: centred, or small in the bottom-right corner above the subtitles. */
+    endCardPosition: z.enum(['center', 'bottom-right']).default('center'),
   })
   .prefault({});
 
@@ -150,6 +158,11 @@ export const PathSettings = z
     hopWindow: num(4, 1, 12),
     nudgeMax: num(1.7, 0.5, 5),
     maxMove: num(4, 1, 20),
+    /**
+     * auto: the shortest path (nearest neighbour, 2-opt, hop jitter). rows: row by row, each row
+     * left to right from the top-left tile, so the final pull-back shows the order the story took.
+     */
+    order: z.enum(['auto', 'rows']).default('auto'),
   })
   .prefault({});
 
@@ -272,3 +285,10 @@ export function parseSettings(input: unknown = {}): Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = parseSettings({});
+
+/** The end card's default lettering colour, accent and font (an unchanged value lets the template's own show). */
+export const END_CARD_DEFAULTS = {
+  colour: DEFAULT_SETTINGS.reveal.endCardColour,
+  accent: DEFAULT_SETTINGS.reveal.endCardAccent,
+  font: DEFAULT_SETTINGS.reveal.endCardFont,
+} as const;
