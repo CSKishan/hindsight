@@ -203,6 +203,20 @@ describe('Hindsight MCP server', () => {
     );
     expect(reopened.summary.beats).toBe(60);
     expect(reopened.summary.images.onBeats).toBe(60);
+
+    // New project while an autosave is still writing the reopened files: it must reset
+    // cleanly, and Save must still work afterwards (it used to fail with "Failed to fetch").
+    for (let i = 0; i < 3; i++) {
+      await call('open_project', { path: 'project.hindsight' });
+      const fresh = await call('new_project', { name: `Fresh ${i}` });
+      expect(fresh.isError, fresh.content[0]!.text).toBeFalsy();
+      expect(json(fresh)).toMatchObject({ name: `Fresh ${i}` });
+    }
+    await call('use_sample_beats', { kind: 'placeholder', count: 12 });
+    const after = await call('save_project', { path: 'after-new.hindsight' });
+    expect(after.isError, after.content[0]!.text).toBeFalsy();
+    // The tests below continue from the reopened project.
+    await call('open_project', { path: 'project.hindsight' });
   }, 600_000);
 
   it('never overwrites files unless asked, and never writes over an input', async () => {

@@ -381,16 +381,24 @@ export async function openProjectFile(file: Blob): Promise<string[]> {
 }
 
 export async function newProject(): Promise<void> {
+  // Let a running autosave finish first: clearing the store under it can throw NotFoundError.
+  if (saving) await saving.catch(() => undefined);
   await attachAudio(null);
   await attachMusic(null);
   const cur = st();
+  const library = cur.customStyles;
+  // Reset the project before anything that can fail, so a failure never leaves the old
+  // project in place with its files already revoked (which breaks Save later).
+  written.clear();
+  useStudio.setState({ ...initialProject(), customStyles: library });
   if (cur.audio) URL.revokeObjectURL(cur.audio.url);
   if (cur.music) URL.revokeObjectURL(cur.music.url);
   if (cur.logo) URL.revokeObjectURL(cur.logo.previewUrl);
-  const library = cur.customStyles;
-  await clearAutosave();
-  written.clear();
-  useStudio.setState({ ...initialProject(), customStyles: library });
+  try {
+    await clearAutosave();
+  } catch {
+    // Stale autosave files are harmless: the next autosave drops files the project no longer uses.
+  }
 }
 
 // ---------------------------------------------------------------- autosave
